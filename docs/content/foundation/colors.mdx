@@ -62,8 +62,8 @@ Each intent has the following state tokens:
 - **surface** — Default background
 - **surfaceHover** — Background on hover
 - **surfaceActive** — Background on click/active
-- **text** — Text color on that background
+- **text** — Text color on that background. It contrasts at least 4.5:1 (WCAG AA) with `surface`, `surfaceHover`, and `surfaceActive` in every theme and mode.
 - **border** — Border color
 - **weak** — Low-intensity background (e.g. subtle badges)
 
-The component `intent` prop maps directly to these tokens. You can override the primary palette with `ThemeProvider`'s `primaryColor` prop (hex value).
+The component `intent` prop maps directly to these tokens. You can override the primary palette with `ThemeProvider`'s `primaryColor` prop (hex value). The generated palette keeps the same 4.5:1 guarantee: `text` is white or slate-900, whichever contrasts more, and a mid-tone that reaches 4.5:1 with neither (such as `#8b5cf6`) is darkened or lightened just enough to pass. Hover and active move away from the text color, so they never contrast less than `surface`.

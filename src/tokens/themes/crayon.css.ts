@@ -20,6 +20,13 @@ const pastelPink = toPastel(foundation.pink);
 const pastelGreen = toPastel(foundation.green);
 const pastelYellow = toPastel(foundation.yellow);
 
+/**
+ * Halfway between cream 500 and 600. The neutral hover state needs a step between them:
+ * anything darker than cream 600 drops charcoal text below 4.5:1, so the pressed state
+ * is cream 600 and hover sits in the gap.
+ */
+const creamHover = "#e1dad4";
+
 /** Color tokens for the crayon light theme. Exported so contrast tests can check the values directly */
 export const crayonLightColors = {
 	primary: primaryColorVarRefs(lightColors.palette.primary),
@@ -49,16 +56,16 @@ export const crayonLightColors = {
 	},
 	danger: {
 		surface: foundation.red[400],
-		surfaceHover: foundation.red[500],
-		surfaceActive: foundation.red[600],
-		text: foundation.neutral.white,
+		surfaceHover: foundation.red[300],
+		surfaceActive: foundation.red[200],
+		text: foundation.slate[900],
 		border: foundation.red[500],
 		weak: getWeakColor(foundation.red[400], 25),
 	},
 	neutral: {
 		surface: foundation.cream[500],
-		surfaceHover: foundation.cream[600],
-		surfaceActive: foundation.cream[700],
+		surfaceHover: creamHover,
+		surfaceActive: foundation.cream[600],
 		text: foundation.charcoal[500],
 		border: foundation.cream[600],
 		weak: getWeakColor(foundation.cream[500], 25),
@@ -193,10 +200,10 @@ export const crayonDarkColors = {
 	},
 	danger: {
 		surface: foundation.red[400],
-		surfaceHover: foundation.red[500],
-		surfaceActive: foundation.red[600],
+		surfaceHover: foundation.red[300],
+		surfaceActive: foundation.red[200],
 		text: foundation.slate[900],
-		border: foundation.red[500],
+		border: foundation.red[300],
 		weak: getWeakColor(foundation.red[400], 35, "black"),
 	},
 	neutral: {
