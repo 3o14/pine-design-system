@@ -47,20 +47,89 @@ function contrastRatio(
 	return (l1 + 0.05) / (l2 + 0.05);
 }
 
+const hexContrast = (a: string, b: string) => contrastRatio(hexToRgb(a), hexToRgb(b));
+
+/**
+ * Brand colors across the range: mid-tones that fail 4.5:1 with both white and dark text
+ * (#8b5cf6, #ef4444, #3b82f6), pale and dark extremes, and saturated hues.
+ */
+const SAMPLE_COLORS = [
+	"#8b5cf6",
+	"#7c3aed",
+	"#ef4444",
+	"#16a34a",
+	"#3b82f6",
+	"#06b6d4",
+	"#ec4899",
+	"#f59e0b",
+	"#facc15",
+	"#70c3ff",
+	"#1e3a8a",
+	"#000000",
+	"#ffffff",
+	"#888",
+];
+
 describe("generateColorScale", () => {
-	it("라이트 모드에서는 weak을 흰색과 25% 비율로 혼합한다", () => {
-		const scale = generateColorScale("#8b5cf6", false);
-		expect(scale.weak).toBe("color-mix(in srgb, #8b5cf6 25%, white)");
+	it("mixes weak with white at 25% in light mode", () => {
+		const scale = generateColorScale("#7c3aed", false);
+		expect(scale.weak).toBe("color-mix(in srgb, #7c3aed 25%, white)");
 	});
 
-	it("다크 모드에서는 weak을 검은색과 35% 비율로 혼합한다", () => {
-		const scale = generateColorScale("#8b5cf6", true);
-		expect(scale.weak).toBe("color-mix(in srgb, #8b5cf6 35%, black)");
+	it("mixes weak with black at 35% in dark mode", () => {
+		const scale = generateColorScale("#a78bfa", true);
+		expect(scale.weak).toBe("color-mix(in srgb, #a78bfa 35%, black)");
 	});
 
-	it("다크 모드 weak 배경은 surface(=outline 텍스트 색)와 WCAG AA(3:1) 이상의 대비를 갖는다", () => {
-		// outline variant는 color: <intent>.surface, hover 배경: <intent>.weak를 사용하므로
-		// 이 둘의 대비가 실제 버튼에서 사용자가 보는 대비다.
+	it("keeps a color that already meets AA unchanged", () => {
+		expect(generateColorScale("#7c3aed").surface).toBe("#7c3aed");
+		expect(generateColorScale("#facc15").surface).toBe("#facc15");
+	});
+
+	it("darkens a mid-tone just enough for white text to reach AA", () => {
+		// #8b5cf6 is 4.23:1 with white and 4.22:1 with slate-900.
+		const scale = generateColorScale("#8b5cf6");
+		expect(scale.text).toBe("#ffffff");
+		expect(scale.surface).not.toBe("#8b5cf6");
+		const ratio = hexContrast(scale.surface, scale.text);
+		expect(ratio).toBeGreaterThanOrEqual(4.5);
+		// One more step lighter would fall below AA: the adjustment stops as soon as it passes.
+		expect(ratio).toBeLessThan(5);
+	});
+
+	it("uses dark text on pale colors", () => {
+		expect(generateColorScale("#facc15").text).toBe("#0f172a");
+		expect(generateColorScale("#70c3ff").text).toBe("#0f172a");
+	});
+
+	for (const isDark of [false, true]) {
+		for (const color of SAMPLE_COLORS) {
+			it(`keeps every solid state of ${color} at AA in ${isDark ? "dark" : "light"} mode`, () => {
+				const scale = generateColorScale(color, isDark);
+				for (const state of ["surface", "surfaceHover", "surfaceActive"] as const) {
+					expect(hexContrast(scale[state], scale.text)).toBeGreaterThanOrEqual(4.5);
+				}
+			});
+		}
+	}
+
+	it("moves hover and active away from the text color", () => {
+		const onWhite = generateColorScale("#1e3a8a", true);
+		expect(onWhite.text).toBe("#ffffff");
+		expect(hexContrast(onWhite.surfaceHover, "#ffffff")).toBeGreaterThan(
+			hexContrast(onWhite.surface, "#ffffff")
+		);
+
+		const onDark = generateColorScale("#facc15", false);
+		expect(onDark.text).toBe("#0f172a");
+		expect(hexContrast(onDark.surfaceActive, "#0f172a")).toBeGreaterThan(
+			hexContrast(onDark.surface, "#0f172a")
+		);
+	});
+
+	it("gives the dark mode weak background at least 3:1 against surface (the outline text color)", () => {
+		// The outline variant uses color: <intent>.surface on a hover background of
+		// <intent>.weak, so this is the contrast users see on the button.
 		const samplePrimaryColors = ["#8b5cf6", "#a78bfa", "#70c3ff", "#f87171"];
 
 		for (const primary of samplePrimaryColors) {
@@ -71,5 +140,9 @@ describe("generateColorScale", () => {
 
 			expect(ratio).toBeGreaterThanOrEqual(3);
 		}
+	});
+
+	it("rejects a value that is not a hex color", () => {
+		expect(() => generateColorScale("purple")).toThrow("Invalid hex color format");
 	});
 });
