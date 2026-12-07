@@ -8,6 +8,7 @@ import {
 	crayonLightPrimary,
 	type ColorIntent,
 	type ColorScale,
+	type IntentColorScale,
 	type SurfaceTokenSet,
 } from "../colors";
 
@@ -89,7 +90,7 @@ describe("intent color token contrast", () => {
  * `foreground` is intent-colored text on the page (outline, ghost, and weak variants, selected
  * tabs, status messages), so it has to read on both page backgrounds and the weak tint.
  */
-const PAGES: Record<string, { intents: Record<ColorIntent, Pick<ColorScale, "weak" | "foreground">>; surface: Pick<SurfaceTokenSet, "background" | "backgroundElevated"> }> = {
+const PAGES: Record<string, { intents: Record<ColorIntent, Pick<IntentColorScale, "weak" | "foreground">>; surface: Pick<SurfaceTokenSet, "background" | "backgroundElevated"> }> = {
 	"basic light": { intents: basicLightColors, surface: basicLightColors.surface },
 	"basic dark": { intents: basicDarkColors, surface: basicDarkColors.surface },
 	"game light": { intents: gameLightColors, surface: gameLightColors.surface },

@@ -14,15 +14,20 @@ export type ColorState =
 	| "surfaceActive"
 	| "text"
 	| "border"
-	| "weak"
-	/**
-	 * Intent-colored text on the page: outline, ghost, and weak variants, selected tabs, and
-	 * status messages. Meets 4.5:1 on the page background, the elevated background, and the
-	 * intent's `weak` background. `surface` is a background color and often can't.
-	 */
-	| "foreground";
+	| "weak";
 
 export type ColorScale = Record<ColorState, string>;
+
+/**
+ * A color scale with `foreground`: intent-colored text on the page (outline, ghost, and weak
+ * variants, selected tabs, status messages, focus rings). It meets 4.5:1 on the page
+ * background, the elevated background, and the intent's `weak` background. `surface` is a
+ * background color and often can't.
+ *
+ * Kept separate from `ColorScale` so scales that consumers build without `foreground` still
+ * type-check.
+ */
+export type IntentColorScale = ColorScale & { foreground: string };
 
 export type SurfaceTokenSet = {
 	background: string;
@@ -38,7 +43,12 @@ export type ColorTokens = {
 	surface: SurfaceTokenSet;
 };
 
-const lightPalette: Record<ColorIntent, ColorScale> = {
+/** `ColorTokens` whose palette carries `foreground` on every intent. */
+export type IntentColorTokens = ColorTokens & {
+	palette: Record<ColorIntent, IntentColorScale>;
+};
+
+const lightPalette: Record<ColorIntent, IntentColorScale> = {
 	primary: {
 		surface: "#7c3aed",
 		surfaceHover: "#6d28d9",
@@ -95,7 +105,7 @@ const lightPalette: Record<ColorIntent, ColorScale> = {
 	},
 };
 
-const darkPalette: Record<ColorIntent, ColorScale> = {
+const darkPalette: Record<ColorIntent, IntentColorScale> = {
 	primary: {
 		surface: "#a78bfa",
 		surfaceHover: "#c4b5fd",
@@ -170,12 +180,12 @@ const darkSurface: SurfaceTokenSet = {
 	divider: "rgba(148, 163, 184, 0.24)",
 };
 
-export const lightColors: ColorTokens = {
+export const lightColors: IntentColorTokens = {
 	palette: lightPalette,
 	surface: lightSurface,
 };
 
-export const darkColors: ColorTokens = {
+export const darkColors: IntentColorTokens = {
 	palette: darkPalette,
 	surface: darkSurface,
 };
@@ -193,7 +203,7 @@ export type ColorMode = keyof typeof colors;
  * pastel palette, and the mid-tone #8b5cf6 reaches only 4.23:1 with white and 4.22:1 with
  * slate-900, so the surface moves lighter instead.
  */
-export const crayonLightPrimary: ColorScale = {
+export const crayonLightPrimary: IntentColorScale = {
 	surface: "#a78bfa",
 	surfaceHover: "#c4b5fd",
 	surfaceActive: "#ddd6fe",
@@ -213,7 +223,7 @@ export const crayonLightPrimary: ColorScale = {
 export function getDefaultPrimaryScale(
 	design: "basic" | "game" | "crayon",
 	mode: ColorMode
-): ColorScale {
+): IntentColorScale {
 	if (mode === "dark") return darkColors.palette.primary;
 	return design === "crayon" ? crayonLightPrimary : lightColors.palette.primary;
 }

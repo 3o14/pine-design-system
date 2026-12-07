@@ -1,4 +1,4 @@
-import { type ColorScale } from "../colors";
+import { type IntentColorScale } from "../colors";
 import { getWeakColor } from "./getWeakColor";
 
 /** Text colors a generated scale chooses between. */
@@ -121,7 +121,7 @@ function mixHex(hex: string, percent: number, target: "white" | "black"): string
  * //   text: "#ffffff", border: "#7034d5", weak: "color-mix(...)", foreground: "#7034d5" }
  * ```
  */
-export function generateColorScale(primaryHex: string, isDark: boolean = false): ColorScale {
+export function generateColorScale(primaryHex: string, isDark: boolean = false): IntentColorScale {
 	if (!/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(primaryHex)) {
 		throw new Error(
 			`Invalid hex color format: ${primaryHex}. Expected format: #RRGGBB or #RGB`
