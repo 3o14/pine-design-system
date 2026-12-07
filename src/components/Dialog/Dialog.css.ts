@@ -1,4 +1,9 @@
-import { style, styleVariants, keyframes } from "@vanilla-extract/css";
+import {
+	style,
+	styleVariants,
+	keyframes,
+	type StyleRule,
+} from "@vanilla-extract/css";
 import { themeContract, zIndex } from "@/tokens";
 import {
 	crayonThemes,
@@ -33,21 +38,19 @@ const createCrayonBeforeStyle = (
 /**
  * Creates crayon theme selectors for the dialog container
  */
-const createCrayonContainerSelectors = () => {
-	const selectors: Record<string, unknown> = {};
-
-	selectors[themeSelector(crayonThemes, "> &", portal)] = {
+const createCrayonContainerSelectors = (): NonNullable<StyleRule["selectors"]> => ({
+	[themeSelector(crayonThemes, "> &", portal)]: {
 		background: "transparent",
 		overflow: "visible",
 		isolation: "isolate",
-	};
+	},
 
-	selectors[themeSelector(crayonThemes, "> &::before", portal)] = createCrayonBeforeStyle(
+	[themeSelector(crayonThemes, "> &::before", portal)]: createCrayonBeforeStyle(
 		themeContract.color.surface.background,
 		themeContract.color.surface.outline,
-	);
+	),
 
-	selectors[themeSelector(crayonThemes, "> &::after", portal)] = {
+	[themeSelector(crayonThemes, "> &::after", portal)]: {
 		content: '""',
 		position: "absolute",
 		inset: 0,
@@ -57,11 +60,8 @@ const createCrayonContainerSelectors = () => {
 		backgroundSize: "auto, 3px 3px",
 		mixBlendMode: "overlay",
 		opacity: 0.8,
-	};
-
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	return selectors as any;
-};
+	},
+});
 
 const fadeIn = keyframes({
 	from: { opacity: 0 },
