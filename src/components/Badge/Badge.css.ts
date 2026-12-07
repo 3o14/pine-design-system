@@ -51,7 +51,7 @@ const createThemeSelectors = (intent: ColorIntent, variant: BadgeVariant): Selec
 	if (variant === "solid" || variant === "subtle" || variant === "weak") {
 		const bgMap = {
 			solid: color.surface,
-			subtle: `${color.surface}20`,
+			subtle: `color-mix(in srgb, ${color.surface} 12.5%, transparent)`,
 			weak: color.weak,
 		} as const;
 		const bg = bgMap[variant];
@@ -272,7 +272,7 @@ export const badge = recipe({
 		{
 			variants: { variant: "subtle", intent: "primary" },
 			style: {
-				backgroundColor: `${themeContract.color.primary.surface}20`,
+				backgroundColor: `color-mix(in srgb, ${themeContract.color.primary.surface} 12.5%, transparent)`,
 				color: themeContract.color.primary.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
@@ -283,7 +283,7 @@ export const badge = recipe({
 		{
 			variants: { variant: "subtle", intent: "secondary" },
 			style: {
-				backgroundColor: `${themeContract.color.secondary.surface}20`,
+				backgroundColor: `color-mix(in srgb, ${themeContract.color.secondary.surface} 12.5%, transparent)`,
 				color: themeContract.color.secondary.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
@@ -294,7 +294,7 @@ export const badge = recipe({
 		{
 			variants: { variant: "subtle", intent: "success" },
 			style: {
-				backgroundColor: `${themeContract.color.success.surface}20`,
+				backgroundColor: `color-mix(in srgb, ${themeContract.color.success.surface} 12.5%, transparent)`,
 				color: themeContract.color.success.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
@@ -305,7 +305,7 @@ export const badge = recipe({
 		{
 			variants: { variant: "subtle", intent: "warning" },
 			style: {
-				backgroundColor: `${themeContract.color.warning.surface}20`,
+				backgroundColor: `color-mix(in srgb, ${themeContract.color.warning.surface} 12.5%, transparent)`,
 				color: themeContract.color.warning.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
@@ -316,7 +316,7 @@ export const badge = recipe({
 		{
 			variants: { variant: "subtle", intent: "danger" },
 			style: {
-				backgroundColor: `${themeContract.color.danger.surface}20`,
+				backgroundColor: `color-mix(in srgb, ${themeContract.color.danger.surface} 12.5%, transparent)`,
 				color: themeContract.color.danger.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
@@ -327,7 +327,7 @@ export const badge = recipe({
 		{
 			variants: { variant: "subtle", intent: "neutral" },
 			style: {
-				backgroundColor: `${themeContract.color.neutral.surface}20`,
+				backgroundColor: `color-mix(in srgb, ${themeContract.color.neutral.surface} 12.5%, transparent)`,
 				color: themeContract.color.neutral.text,
 				borderColor: "transparent",
 				boxShadow: "none",
