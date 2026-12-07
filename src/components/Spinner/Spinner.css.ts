@@ -1,7 +1,16 @@
 import { style, keyframes, createVar } from "@vanilla-extract/css";
 import { recipe } from "@vanilla-extract/recipes";
 import { themeContract } from "@/tokens";
-import { gameThemes, themeSelector } from "@/tokens/themes/themeSelector";
+import {
+	crayonThemes,
+	gameThemes,
+	themeSelector,
+} from "@/tokens/themes/themeSelector";
+import {
+	crayonBumpyShellBefore,
+	crayonGrainBackgroundImage,
+	crayonTextureBackgroundImage,
+} from "@/tokens/themes/crayonTexture.css";
 
 /** Intent color of the arc, set per variant. */
 const intentColor = createVar();
@@ -9,6 +18,8 @@ const intentColor = createVar();
 const arcColor = createVar();
 /** Color of the track (the rest of the ring). */
 const trackColor = createVar();
+/** Ring thickness, set per size; the crayon texture overlay is masked to it. */
+const ringWidth = createVar();
 
 const spin = keyframes({
 	from: { transform: "rotate(0deg)" },
@@ -57,6 +68,8 @@ export const root = style({
 
 /** Matches a ring whose own Spinner root carries a game theme class (root > ring). */
 const gameThemeSelector = themeSelector(gameThemes, "> &", root);
+/** Matches a ring whose own Spinner root carries a crayon theme class (root > ring). */
+const crayonThemeSelector = themeSelector(crayonThemes, "> &", root);
 
 const ringBase = style({
 	vars: {
@@ -69,6 +82,7 @@ const ringBase = style({
 	boxSizing: "border-box",
 	borderStyle: "solid",
 	borderRadius: "50%",
+	borderWidth: ringWidth,
 	borderColor: trackColor,
 	borderTopColor: arcColor,
 	animation: `${spin} 0.8s linear infinite`,
@@ -76,6 +90,29 @@ const ringBase = style({
 		[gameThemeSelector]: {
 			borderRadius: 0,
 			animation: `${chase} 0.8s step-end infinite`,
+		},
+		// Crayon theme: a hand-drawn, slightly lopsided ring with the shared bumpy edge.
+		[crayonThemeSelector]: {
+			position: "relative",
+			isolation: "isolate",
+			borderRadius: "52% 48% 50% 46% / 46% 52% 48% 54%",
+			filter: crayonBumpyShellBefore.filter,
+		},
+		// Paper fiber and wax grain over the stroke only. The overlay covers the ring's
+		// border box, and the mask cuts out the content box so the center stays clear.
+		[themeSelector(crayonThemes, "> &::after", root)]: {
+			content: '""',
+			position: "absolute",
+			inset: `calc(-1 * ${ringWidth})`,
+			padding: ringWidth,
+			borderRadius: "inherit",
+			pointerEvents: "none",
+			backgroundImage: `${crayonTextureBackgroundImage}, ${crayonGrainBackgroundImage}`,
+			backgroundSize: "auto, 3px 3px",
+			mixBlendMode: "overlay",
+			opacity: 0.8,
+			mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+			maskComposite: "exclude",
 		},
 	},
 	"@media": {
@@ -105,9 +142,9 @@ export const ring = recipe({
 
 	variants: {
 		size: {
-			small: { width: "16px", height: "16px", borderWidth: "2px" },
-			medium: { width: "24px", height: "24px", borderWidth: "3px" },
-			large: { width: "32px", height: "32px", borderWidth: "4px" },
+			small: { width: "16px", height: "16px", vars: { [ringWidth]: "2px" } },
+			medium: { width: "24px", height: "24px", vars: { [ringWidth]: "3px" } },
+			large: { width: "32px", height: "32px", vars: { [ringWidth]: "4px" } },
 		},
 		intent: {
 			primary: { vars: { [intentColor]: themeContract.color.primary.surface } },
