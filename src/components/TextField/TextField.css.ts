@@ -158,10 +158,10 @@ export const helperText = recipe({
 				color: themeContract.color.surface.textMuted,
 			},
 			error: {
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 			},
 			success: {
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 			},
 		},
 	},
