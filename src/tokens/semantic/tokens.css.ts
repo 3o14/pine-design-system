@@ -9,6 +9,7 @@ export const semanticTokens = createThemeContract({
 			text: null,
 			border: null,
 			weak: null,
+			foreground: null,
 		},
 		secondary: {
 			surface: null,
@@ -17,6 +18,7 @@ export const semanticTokens = createThemeContract({
 			text: null,
 			border: null,
 			weak: null,
+			foreground: null,
 		},
 		success: {
 			surface: null,
@@ -25,6 +27,7 @@ export const semanticTokens = createThemeContract({
 			text: null,
 			border: null,
 			weak: null,
+			foreground: null,
 		},
 		warning: {
 			surface: null,
@@ -33,6 +36,7 @@ export const semanticTokens = createThemeContract({
 			text: null,
 			border: null,
 			weak: null,
+			foreground: null,
 		},
 		danger: {
 			surface: null,
@@ -41,6 +45,7 @@ export const semanticTokens = createThemeContract({
 			text: null,
 			border: null,
 			weak: null,
+			foreground: null,
 		},
 		neutral: {
 			surface: null,
@@ -49,6 +54,7 @@ export const semanticTokens = createThemeContract({
 			text: null,
 			border: null,
 			weak: null,
+			foreground: null,
 		},
 		surface: {
 			background: null,

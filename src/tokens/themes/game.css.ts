@@ -38,6 +38,7 @@ export const gameLightColors = {
 		text: foundation.slate[900],
 		border: neonBlue[600],
 		weak: getWeakColor(neonBlue[500], 25),
+		foreground: neonBlue[800],
 	},
 	success: {
 		surface: neonGreen[500],
@@ -46,6 +47,7 @@ export const gameLightColors = {
 		text: foundation.slate[900],
 		border: neonGreen[600],
 		weak: getWeakColor(neonGreen[500], 25),
+		foreground: neonGreen[900],
 	},
 	warning: {
 		surface: neonOrange[500],
@@ -54,6 +56,7 @@ export const gameLightColors = {
 		text: foundation.slate[900],
 		border: neonOrange[600],
 		weak: getWeakColor(neonOrange[500], 25),
+		foreground: neonOrange[800],
 	},
 	danger: {
 		surface: foundation.red[600],
@@ -62,6 +65,7 @@ export const gameLightColors = {
 		text: foundation.neutral.white,
 		border: foundation.red[700],
 		weak: getWeakColor(foundation.red[600], 25),
+		foreground: foundation.red[800],
 	},
 	neutral: {
 		surface: foundation.slate[200],
@@ -70,6 +74,7 @@ export const gameLightColors = {
 		text: foundation.slate[900],
 		border: foundation.slate[300],
 		weak: getWeakColor(foundation.slate[200], 25),
+		foreground: foundation.slate[500],
 	},
 	surface: {
 		background: foundation.neutral.white,
@@ -182,6 +187,7 @@ export const gameDarkColors = {
 		text: foundation.slate[900],
 		border: neonBlue[500],
 		weak: getWeakColor(neonBlue[400], 35, "black"),
+		foreground: neonBlue[400],
 	},
 	success: {
 		surface: neonGreen[400],
@@ -190,6 +196,7 @@ export const gameDarkColors = {
 		text: foundation.slate[900],
 		border: neonGreen[500],
 		weak: getWeakColor(neonGreen[400], 35, "black"),
+		foreground: neonGreen[400],
 	},
 	warning: {
 		surface: neonOrange[400],
@@ -198,6 +205,7 @@ export const gameDarkColors = {
 		text: foundation.slate[900],
 		border: neonOrange[500],
 		weak: getWeakColor(neonOrange[400], 35, "black"),
+		foreground: neonOrange[400],
 	},
 	danger: {
 		surface: foundation.red[400],
@@ -206,6 +214,7 @@ export const gameDarkColors = {
 		text: foundation.slate[900],
 		border: foundation.red[300],
 		weak: getWeakColor(foundation.red[400], 35, "black"),
+		foreground: foundation.red[300],
 	},
 	neutral: {
 		surface: foundation.slate[800],
@@ -214,6 +223,7 @@ export const gameDarkColors = {
 		text: foundation.slate[200],
 		border: foundation.slate[700],
 		weak: getWeakColor(foundation.slate[800], 35, "black"),
+		foreground: foundation.slate[400],
 	},
 	surface: {
 		background: foundation.slate[900],

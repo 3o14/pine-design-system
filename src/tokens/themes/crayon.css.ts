@@ -4,7 +4,7 @@ import * as foundation from "../foundation";
 import { getWeakColor } from "../utils/getWeakColor";
 import { toPastel } from "../utils/adaptColor";
 import { primaryColorVarRefs } from "../utils/primaryColorVarRefs";
-import { lightColors, darkColors } from "../colors";
+import { darkColors, crayonLightPrimary } from "../colors";
 
 // The relative path is used for the same reason as DungGeunMo in game.css.ts.
 // The file is named OnGeulipSeunghun.woff2 (ASCII), but the font-family name stays
@@ -29,7 +29,7 @@ const creamHover = "#e1dad4";
 
 /** Color tokens for the crayon light theme. Exported so contrast tests can check the values directly */
 export const crayonLightColors = {
-	primary: primaryColorVarRefs(lightColors.palette.primary),
+	primary: primaryColorVarRefs(crayonLightPrimary),
 	secondary: {
 		surface: pastelPink[500],
 		surfaceHover: pastelPink[600],
@@ -37,6 +37,7 @@ export const crayonLightColors = {
 		text: foundation.charcoal[500],
 		border: pastelPink[600],
 		weak: getWeakColor(pastelPink[500], 25),
+		foreground: foundation.pink[800],
 	},
 	success: {
 		surface: pastelGreen[500],
@@ -45,6 +46,7 @@ export const crayonLightColors = {
 		text: foundation.charcoal[500],
 		border: pastelGreen[600],
 		weak: getWeakColor(pastelGreen[500], 25),
+		foreground: foundation.green[700],
 	},
 	warning: {
 		surface: pastelYellow[500],
@@ -53,6 +55,7 @@ export const crayonLightColors = {
 		text: foundation.charcoal[500],
 		border: pastelYellow[600],
 		weak: getWeakColor(pastelYellow[500], 25),
+		foreground: foundation.yellow[700],
 	},
 	danger: {
 		surface: foundation.red[400],
@@ -61,6 +64,7 @@ export const crayonLightColors = {
 		text: foundation.slate[900],
 		border: foundation.red[500],
 		weak: getWeakColor(foundation.red[400], 25),
+		foreground: foundation.red[700],
 	},
 	neutral: {
 		surface: foundation.cream[500],
@@ -69,6 +73,7 @@ export const crayonLightColors = {
 		text: foundation.charcoal[500],
 		border: foundation.cream[600],
 		weak: getWeakColor(foundation.cream[500], 25),
+		foreground: foundation.charcoal[500],
 	},
 	surface: {
 		background: foundation.cream[50],
@@ -181,6 +186,7 @@ export const crayonDarkColors = {
 		text: foundation.charcoal[500],
 		border: pastelPink[500],
 		weak: getWeakColor(pastelPink[400], 35, "black"),
+		foreground: pastelPink[400],
 	},
 	success: {
 		surface: pastelGreen[400],
@@ -189,6 +195,7 @@ export const crayonDarkColors = {
 		text: foundation.charcoal[500],
 		border: pastelGreen[500],
 		weak: getWeakColor(pastelGreen[400], 35, "black"),
+		foreground: pastelGreen[400],
 	},
 	warning: {
 		surface: pastelYellow[400],
@@ -197,6 +204,7 @@ export const crayonDarkColors = {
 		text: foundation.charcoal[500],
 		border: pastelYellow[500],
 		weak: getWeakColor(pastelYellow[400], 35, "black"),
+		foreground: pastelYellow[400],
 	},
 	danger: {
 		surface: foundation.red[400],
@@ -205,6 +213,7 @@ export const crayonDarkColors = {
 		text: foundation.slate[900],
 		border: foundation.red[300],
 		weak: getWeakColor(foundation.red[400], 35, "black"),
+		foreground: foundation.red[300],
 	},
 	neutral: {
 		surface: foundation.charcoal[500],
@@ -213,6 +222,7 @@ export const crayonDarkColors = {
 		text: foundation.cream[500],
 		border: foundation.charcoal[600],
 		weak: getWeakColor(foundation.charcoal[500], 35, "black"),
+		foreground: foundation.charcoal[400],
 	},
 	surface: {
 		background: foundation.charcoal[900],
