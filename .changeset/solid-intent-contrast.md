@@ -2,7 +2,7 @@
 "pine-design-system": patch
 ---
 
-Raise solid intent text contrast to WCAG AA (4.5:1) in every theme, mode, and state. This fixes solid `Button`, `Badge`, and `Alert` text that fell as low as 2.77:1.
+Raise solid intent text contrast to WCAG AA (4.5:1) in every theme, mode, and state. This fixes solid `Button` and `Badge` text that fell as low as 2.77:1.
 
 - Light mode `primary`, `success`, and `danger` (white text) are one step darker. The default primary is now `#7c3aed` (was `#8b5cf6`), success `#15803d`, and danger `#dc2626`.
 - Crayon light `danger` keeps its pastel red and uses dark text.
