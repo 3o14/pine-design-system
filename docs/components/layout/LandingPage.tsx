@@ -440,9 +440,9 @@ export function LandingPage() {
             >
               <ShowcaseCard title="Button" themeColors={themeColors} themeMode={themeMode}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                  <Button variant="solid" intent="primary">Primary</Button>
-                  <Button variant="outline" intent="secondary">Secondary</Button>
-                  <Button variant="ghost" intent="neutral">Ghost</Button>
+                  <Button variant="solid" intent="primary" size="small">Primary</Button>
+                  <Button variant="outline" intent="secondary" size="small">Secondary</Button>
+                  <Button variant="ghost" intent="neutral" size="small">Ghost</Button>
                 </div>
               </ShowcaseCard>
 
@@ -509,14 +509,14 @@ export function LandingPage() {
               <ShowcaseCard title="Tooltip" themeColors={themeColors} themeMode={themeMode}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <Tooltip content="Save the document" side="top">
-                    <Button intent="neutral">Hover me</Button>
+                    <Button intent="neutral" size="small">Hover me</Button>
                   </Tooltip>
                 </div>
               </ShowcaseCard>
 
               <ShowcaseCard title="Dialog" themeColors={themeColors} themeMode={themeMode}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                  <Button intent="primary" onClick={() => setShowcaseDialogOpen(true)}>
+                  <Button intent="primary" size="small" onClick={() => setShowcaseDialogOpen(true)}>
                     Open dialog
                   </Button>
                   <Dialog
