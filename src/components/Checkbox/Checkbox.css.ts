@@ -48,7 +48,7 @@ const createThemeSelectors = (intent: ColorIntent): SelectorMap => {
 	// Crayon theme: checked - surface fill + bumpy border
 	selectors[themeSelector(crayonThemes, "> &[data-checked]::before", container)] = {
 		background: color.surface,
-		boxShadow: `inset 0 0 0 2px ${color.border}`,
+		boxShadow: `inset 0 0 0 2px ${color.foreground}`,
 	};
 
 	return selectors;
@@ -86,7 +86,7 @@ const checkboxBase = style({
 	boxSizing: "border-box",
 	selectors: {
 		"&:focus-visible": {
-			outline: `2px solid ${themeContract.color.primary.surface}`,
+			outline: `2px solid ${themeContract.color.primary.foreground}`,
 			outlineOffset: "2px",
 		},
 		"&:disabled": {
@@ -171,10 +171,11 @@ export const checkbox = recipe({
 				borderColor: themeContract.color.surface.outline,
 				selectors: {
 					"&:hover:not(:disabled)": {
-						borderColor: themeContract.color.primary.surface,
+						borderColor: themeContract.color.primary.foreground,
 					},
 					"&[data-checked]": {
-						borderColor: themeContract.color.primary.surface,
+						borderColor: themeContract.color.primary.foreground,
+						color: themeContract.color.primary.text,
 						backgroundColor: themeContract.color.primary.surface,
 					},
 					...createThemeSelectors("primary"),
@@ -187,10 +188,11 @@ export const checkbox = recipe({
 				borderColor: themeContract.color.surface.outline,
 				selectors: {
 					"&:hover:not(:disabled)": {
-						borderColor: themeContract.color.secondary.surface,
+						borderColor: themeContract.color.secondary.foreground,
 					},
 					"&[data-checked]": {
-						borderColor: themeContract.color.secondary.surface,
+						borderColor: themeContract.color.secondary.foreground,
+						color: themeContract.color.secondary.text,
 						backgroundColor: themeContract.color.secondary.surface,
 					},
 					...createThemeSelectors("secondary"),
@@ -203,10 +205,11 @@ export const checkbox = recipe({
 				borderColor: themeContract.color.surface.outline,
 				selectors: {
 					"&:hover:not(:disabled)": {
-						borderColor: themeContract.color.success.surface,
+						borderColor: themeContract.color.success.foreground,
 					},
 					"&[data-checked]": {
-						borderColor: themeContract.color.success.surface,
+						borderColor: themeContract.color.success.foreground,
+						color: themeContract.color.success.text,
 						backgroundColor: themeContract.color.success.surface,
 					},
 					...createThemeSelectors("success"),
@@ -219,10 +222,11 @@ export const checkbox = recipe({
 				borderColor: themeContract.color.surface.outline,
 				selectors: {
 					"&:hover:not(:disabled)": {
-						borderColor: themeContract.color.warning.surface,
+						borderColor: themeContract.color.warning.foreground,
 					},
 					"&[data-checked]": {
-						borderColor: themeContract.color.warning.surface,
+						borderColor: themeContract.color.warning.foreground,
+						color: themeContract.color.warning.text,
 						backgroundColor: themeContract.color.warning.surface,
 					},
 					...createThemeSelectors("warning"),
@@ -235,10 +239,11 @@ export const checkbox = recipe({
 				borderColor: themeContract.color.surface.outline,
 				selectors: {
 					"&:hover:not(:disabled)": {
-						borderColor: themeContract.color.danger.surface,
+						borderColor: themeContract.color.danger.foreground,
 					},
 					"&[data-checked]": {
-						borderColor: themeContract.color.danger.surface,
+						borderColor: themeContract.color.danger.foreground,
+						color: themeContract.color.danger.text,
 						backgroundColor: themeContract.color.danger.surface,
 					},
 					...createThemeSelectors("danger"),
@@ -251,10 +256,11 @@ export const checkbox = recipe({
 				borderColor: themeContract.color.surface.outline,
 				selectors: {
 					"&:hover:not(:disabled)": {
-						borderColor: themeContract.color.neutral.surface,
+						borderColor: themeContract.color.neutral.foreground,
 					},
 					"&[data-checked]": {
-						borderColor: themeContract.color.neutral.surface,
+						borderColor: themeContract.color.neutral.foreground,
+						color: themeContract.color.neutral.text,
 						backgroundColor: themeContract.color.neutral.surface,
 					},
 					...createThemeSelectors("neutral"),
@@ -285,7 +291,9 @@ export const indicatorContainer = style({
 export const checkmarkIcon = style({
 	width: "100%",
 	height: "100%",
-	color: "white",
+	// Inherits the intent's `text` color, which the checked box sets: it meets 4.5:1 on the
+	// intent's surface, where a fixed white doesn't (warning yellow, the crayon pastels).
+	color: "inherit",
 	animation: `${checkmark} 0.2s ease-in-out`,
 	selectors: {
 		[themeSelector(
