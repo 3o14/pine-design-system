@@ -455,7 +455,7 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.primary.surface,
+					color: themeContract.color.primary.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
@@ -478,7 +478,7 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.secondary.surface,
+					color: themeContract.color.secondary.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
@@ -501,7 +501,7 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.success.surface,
+					color: themeContract.color.success.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
@@ -524,7 +524,7 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.warning.surface,
+					color: themeContract.color.warning.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
@@ -547,7 +547,7 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.danger.surface,
+					color: themeContract.color.danger.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
