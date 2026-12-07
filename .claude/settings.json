@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(pnpm run lint)",
-      "Bash(pnpm run test:run)",
+      "Bash(pnpm run test)",
+      "Bash(pnpm run typecheck)",
+      "Bash(pnpm run verify)",
       "Bash(pnpm run build)",
       "Bash(pnpm run storybook)",
       "Bash(git status)",
@@ -30,6 +32,31 @@
       "Read(.DS_Store)",
       "Read(.vercel/**)",
       "Read(CHANGELOG.md)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-file.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify.sh",
+            "timeout": 300
+          }
+        ]
+      }
     ]
   }
 }

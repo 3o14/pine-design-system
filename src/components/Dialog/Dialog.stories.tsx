@@ -26,7 +26,7 @@ const meta = {
 	argTypes: {
 		open: {
 			control: "boolean",
-			description: "Dialog 표시 여부",
+			description: "Whether the dialog is open",
 			table: {
 				type: { summary: "boolean" },
 				defaultValue: { summary: "false" },
@@ -35,7 +35,7 @@ const meta = {
 		size: {
 			control: "select",
 			options: ["small", "medium", "large", "xlarge", "full"],
-			description: "Dialog 크기",
+			description: "Dialog size",
 			table: {
 				type: { summary: "DialogSize" },
 				defaultValue: { summary: "medium" },
@@ -44,7 +44,7 @@ const meta = {
 		rounded: {
 			control: "select",
 			options: ["small", "medium", "large"],
-			description: "Dialog 모서리 둥글기",
+			description: "Dialog corner radius",
 			table: {
 				type: { summary: "DialogRounded" },
 				defaultValue: { summary: "medium" },
@@ -52,21 +52,21 @@ const meta = {
 		},
 		title: {
 			control: "text",
-			description: "Dialog 제목",
+			description: "Dialog title",
 			table: {
 				type: { summary: "string" },
 			},
 		},
 		description: {
 			control: "text",
-			description: "Dialog 부제목/설명",
+			description: "Dialog subtitle or description",
 			table: {
 				type: { summary: "string" },
 			},
 		},
 		showCloseButton: {
 			control: "boolean",
-			description: "닫기 버튼 표시 여부",
+			description: "Whether to show the close button",
 			table: {
 				type: { summary: "boolean" },
 				defaultValue: { summary: "true" },
@@ -74,7 +74,7 @@ const meta = {
 		},
 		closeOnOverlayClick: {
 			control: "boolean",
-			description: "Overlay 클릭 시 닫기",
+			description: "Close when the overlay is clicked",
 			table: {
 				type: { summary: "boolean" },
 				defaultValue: { summary: "true" },
@@ -82,7 +82,7 @@ const meta = {
 		},
 		closeOnEscape: {
 			control: "boolean",
-			description: "ESC 키로 닫기",
+			description: "Close with the Escape key",
 			table: {
 				type: { summary: "boolean" },
 				defaultValue: { summary: "true" },
@@ -90,14 +90,14 @@ const meta = {
 		},
 		actions: {
 			control: "object",
-			description: "Footer에 표시할 버튼 액션들",
+			description: "Button actions shown in the footer",
 			table: {
 				type: { summary: "DialogAction[]" },
 			},
 		},
 		footer: {
 			control: false,
-			description: "하위 호환성을 위해 유지 (actions 사용 권장)",
+			description: "Kept for backward compatibility (prefer actions)",
 			table: {
 				type: { summary: "React.ReactNode" },
 			},
@@ -113,13 +113,12 @@ export const Basic: Story = {
 	render: function BasicDialog(args) {
 		const [open, setOpen] = React.useState(args.open ?? false);
 
-		// args.open이 변경되면 내부 상태 동기화
+		// Sync internal state when args.open changes
 		React.useEffect(() => {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
@@ -142,8 +141,7 @@ export const WithFooter: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
@@ -226,8 +224,7 @@ export const LongContent: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
@@ -282,8 +279,7 @@ export const WithoutCloseButton: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
@@ -327,8 +323,7 @@ export const FormDialog: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		const handleSubmit = (e: React.FormEvent) => {
@@ -425,8 +420,7 @@ export const ConfirmationDialog: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
@@ -473,8 +467,7 @@ export const SuccessDialog: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
@@ -508,7 +501,7 @@ export const SuccessDialog: Story = {
 	},
 };
 
-// Playground - args를 직접 사용하여 Controls 패널에서 모든 props를 테스트할 수 있음
+// Playground: uses args directly so every prop can be tried from the Controls panel
 export const Playground: Story = {
 	render: function DialogPlayground(args) {
 		const [open, setOpen] = React.useState(args.open ?? false);
@@ -517,8 +510,7 @@ export const Playground: Story = {
 			setOpen(args.open ?? false);
 		}, [args.open]);
 
-		// open과 onClose를 제외한 나머지 props
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// All props except open and onClose
 		const { open: _open, onClose: _onClose, ...restArgs } = args;
 
 		return (
