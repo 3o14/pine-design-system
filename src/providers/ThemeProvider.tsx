@@ -111,6 +111,11 @@ export interface ThemeProviderProps {
 	design?: Design;
 	defaultDesign?: Design;
 	onDesignChange?: (design: Design) => void;
+	/**
+	 * Hex color that generates a custom primary palette. Solid text stays at 4.5:1 (WCAG AA)
+	 * or above: a mid-tone that can't reach it with white or dark text is darkened or
+	 * lightened just enough, so the applied surface can differ slightly from this value.
+	 */
 	primaryColor?: string;
 	className?: string;
 	style?: React.CSSProperties;

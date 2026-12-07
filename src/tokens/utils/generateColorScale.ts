@@ -1,23 +1,32 @@
 import { type ColorScale } from "../colors";
 import { getWeakColor } from "./getWeakColor";
 
+/** Text colors a generated scale chooses between. */
+const LIGHT_TEXT = "#ffffff";
+const DARK_TEXT = "#0f172a";
+
+/** WCAG AA for normal text. Solid components put body-size text on the surface. */
+const MIN_CONTRAST = 4.5;
+
+/** How far the surface moves per step when it has to be adjusted to reach MIN_CONTRAST. */
+const ADJUST_STEP_PERCENT = 2;
+
 /**
- * hex 색상 문자열을 정규화합니다 (#RRGGBB 형식으로 변환)
+ * Normalizes a hex color to #RRGGBB.
  */
 function normalizeHex(hex: string): string {
 	if (hex.length === 4) {
 		// #RGB -> #RRGGBB
 		return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
 	}
-	return hex;
+	return hex.toLowerCase();
 }
 
 /**
- * hex 색상에서 RGB 값을 추출합니다
+ * Extracts the RGB channels (0-255) from a hex color.
  */
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
-	const normalized = normalizeHex(hex);
-	const color = normalized.replace("#", "");
+	const color = normalizeHex(hex).replace("#", "");
 
 	return {
 		r: parseInt(color.substring(0, 2), 16),
@@ -27,26 +36,35 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 /**
- * hex 색상의 밝기를 계산합니다 (0-255)
- * WCAG 상대적 밝기 공식 사용
+ * WCAG 2.x relative luminance (0-1).
  */
-function getLuminance(hex: string): number {
+function relativeLuminance(hex: string): number {
 	const { r, g, b } = hexToRgb(hex);
-	// 상대적 밝기 계산 (WCAG 공식)
-	return 0.299 * r + 0.587 * g + 0.114 * b;
+	const [rs, gs, bs] = [r, g, b].map((value) => {
+		const channel = value / 255;
+		return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
 }
 
 /**
- * RGB 값을 hex 문자열로 변환합니다
+ * WCAG 2.x contrast ratio between two hex colors (1-21).
+ */
+function contrastRatio(a: string, b: string): number {
+	const [high, low] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+	return (high + 0.05) / (low + 0.05);
+}
+
+/**
+ * Converts RGB channels to a hex string.
  */
 function rgbToHex(r: number, g: number, b: number): string {
-	const clamp = (value: number) =>
-		Math.max(0, Math.min(255, Math.round(value)));
+	const clamp = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
 	return `#${clamp(r).toString(16).padStart(2, "0")}${clamp(g).toString(16).padStart(2, "0")}${clamp(b).toString(16).padStart(2, "0")}`;
 }
 
 /**
- * hex 색상을 어둡게 만듭니다
+ * Darkens a hex color by mixing it toward black.
  */
 function darken(hex: string, percent: number): string {
 	const { r, g, b } = hexToRgb(hex);
@@ -55,84 +73,68 @@ function darken(hex: string, percent: number): string {
 }
 
 /**
- * hex 색상을 밝게 만듭니다
+ * Lightens a hex color by mixing it toward white.
  */
 function lighten(hex: string, percent: number): string {
 	const { r, g, b } = hexToRgb(hex);
 	const factor = percent / 100;
-	return rgbToHex(
-		r + (255 - r) * factor,
-		g + (255 - g) * factor,
-		b + (255 - b) * factor
-	);
+	return rgbToHex(r + (255 - r) * factor, g + (255 - g) * factor, b + (255 - b) * factor);
 }
 
 /**
- * primary hex 색상으로부터 ColorScale을 자동 생성합니다
+ * Generates a primary ColorScale from a hex color.
  *
- * @param primaryHex - primary 색상 (hex 형식, 예: "#8b5cf6")
- * @param isDark - 다크 모드 여부 (기본값: false)
- * @returns ColorScale 객체
+ * Every solid state keeps its text at WCAG AA (4.5:1) or above:
+ * - `text` is white or slate-900, whichever contrasts more with the color.
+ * - If neither reaches 4.5:1 (mid-tones such as `#8b5cf6`), the surface is darkened (white
+ *   text) or lightened (dark text) in small steps until it does, so the result stays as
+ *   close to the given color as possible.
+ * - Hover and active move away from the text color (darker under white text, lighter under
+ *   dark text), so they never contrast less than the surface.
+ *
+ * @param primaryHex - Primary color (hex, e.g. "#7c3aed")
+ * @param isDark - Whether the scale is for dark mode. Only changes the `weak` tint, which
+ *   mixes toward black in dark mode so it stays dark behind light text. Default: false.
+ * @returns The ColorScale
  *
  * @example
  * ```ts
- * const scale = generateColorScale("#8b5cf6", false);
- * // {
- * //   surface: "#8b5cf6",
- * //   surfaceHover: "#7c3aed", // 약 10% 어둡게
- * //   surfaceActive: "#6d28d9", // 약 20% 어둡게
- * //   text: "#ffffff", // 밝은 배경이므로 흰색
- * //   border: "#7c3aed", // hover와 동일
- * //   weak: "color-mix(...)" // 약한 배경색
- * // }
+ * generateColorScale("#7c3aed");
+ * // { surface: "#7c3aed", surfaceHover: "#7034d5", surfaceActive: "#632ebe",
+ * //   text: "#ffffff", border: "#7034d5", weak: "color-mix(...)" }
  * ```
  */
-export function generateColorScale(
-	primaryHex: string,
-	isDark: boolean = false
-): ColorScale {
-	// hex 형식 검증
+export function generateColorScale(primaryHex: string, isDark: boolean = false): ColorScale {
 	if (!/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(primaryHex)) {
 		throw new Error(
 			`Invalid hex color format: ${primaryHex}. Expected format: #RRGGBB or #RGB`
 		);
 	}
 
-	const surface = normalizeHex(primaryHex);
+	const base = normalizeHex(primaryHex);
+	const text =
+		contrastRatio(base, LIGHT_TEXT) >= contrastRatio(base, DARK_TEXT) ? LIGHT_TEXT : DARK_TEXT;
+	// Moving toward black raises contrast with white text, and toward white with dark text.
+	const awayFromText = text === LIGHT_TEXT ? darken : lighten;
 
-	// 다크 모드에서는 밝게, 라이트 모드에서는 어둡게
-	const hoverAdjustment = isDark ? 10 : -10;
-	const activeAdjustment = isDark ? 20 : -20;
+	let surface = base;
+	for (let percent = ADJUST_STEP_PERCENT; contrastRatio(surface, text) < MIN_CONTRAST; percent += ADJUST_STEP_PERCENT) {
+		surface = awayFromText(base, percent);
+	}
 
-	const surfaceHover = isDark
-		? lighten(surface, Math.abs(hoverAdjustment))
-		: darken(surface, Math.abs(hoverAdjustment));
+	const surfaceHover = awayFromText(surface, 10);
+	const surfaceActive = awayFromText(surface, 20);
 
-	const surfaceActive = isDark
-		? lighten(surface, Math.abs(activeAdjustment))
-		: darken(surface, Math.abs(activeAdjustment));
-
-	// 텍스트 색상 결정: 밝기에 따라 흰색 또는 검은색
-	const luminance = getLuminance(surface);
-	const textThreshold = 128; // 중간 밝기 기준
-	const text = luminance > textThreshold ? "#0f172a" : "#ffffff";
-
-	// border는 hover 색상과 동일
-	const border = surfaceHover;
-
-	// weak 색상은 getWeakColor 사용
-	// 다크 모드에서 흰색과 섞으면 배경이 거의 흰색이 되어 밝은 텍스트와의
-	// 대비가 무너지므로, 다크 모드는 검은색 방향으로 섞는다
-	const weak = isDark
-		? getWeakColor(surface, 35, "black")
-		: getWeakColor(surface, 25);
+	// Mixing with white in dark mode would make the weak background almost white and break
+	// its contrast with light text, so dark mode mixes toward black.
+	const weak = isDark ? getWeakColor(surface, 35, "black") : getWeakColor(surface, 25);
 
 	return {
 		surface,
 		surfaceHover,
 		surfaceActive,
 		text,
-		border,
+		border: surfaceHover,
 		weak,
 	};
 }

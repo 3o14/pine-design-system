@@ -80,7 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 | `defaultTheme` | `"light" \| "dark"` | — | Initial color mode (uncontrolled). |
 | `theme` | `"light" \| "dark"` | — | Color mode (controlled). Use with `onThemeChange`. |
 | `syncWithSystem` | `boolean` | `true` | Follows the OS color scheme when `theme` is uncontrolled. Set `false` to use `defaultTheme` instead. |
-| `primaryColor` | `string` | — | Hex color (e.g. `"#6366f1"`) to override the primary palette at runtime. |
+| `primaryColor` | `string` | — | Hex color (e.g. `"#6366f1"`) to override the primary palette at runtime. Solid text keeps 4.5:1: a mid-tone that can't reach it with white or dark text is darkened or lightened just enough. |
 | `applyGlobal` | `boolean` | — | **Deprecated**, removed in the next major version. Not needed: the outermost `ThemeProvider` applies the theme class to `document.documentElement` and nested ones leave it alone. |
 
 ```tsx

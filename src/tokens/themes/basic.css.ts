@@ -5,58 +5,61 @@ import { getWeakColor } from "../utils/getWeakColor";
 import { primaryColorVarRefs } from "../utils/primaryColorVarRefs";
 import { lightColors, darkColors } from "../colors";
 
-export const basicLightTheme = createTheme(semanticTokens, {
-	color: {
-		primary: primaryColorVarRefs(lightColors.palette.primary),
-		secondary: {
-			surface: foundation.slate[500],
-			surfaceHover: foundation.slate[600],
-			surfaceActive: foundation.slate[700],
-			text: foundation.neutral.white,
-			border: foundation.slate[600],
-			weak: getWeakColor(foundation.slate[500], 25),
-		},
-		success: {
-			surface: foundation.green[600],
-			surfaceHover: foundation.green[700],
-			surfaceActive: foundation.green[800],
-			text: foundation.neutral.white,
-			border: foundation.green[700],
-			weak: getWeakColor(foundation.green[600], 25),
-		},
-		warning: {
-			surface: foundation.yellow[400],
-			surfaceHover: foundation.yellow[500],
-			surfaceActive: foundation.yellow[600],
-			text: foundation.slate[900],
-			border: foundation.yellow[500],
-			weak: getWeakColor(foundation.yellow[400], 25),
-		},
-		danger: {
-			surface: foundation.red[500],
-			surfaceHover: foundation.red[600],
-			surfaceActive: foundation.red[700],
-			text: foundation.neutral.white,
-			border: foundation.red[600],
-			weak: getWeakColor(foundation.red[500], 25),
-		},
-		neutral: {
-			surface: foundation.slate[200],
-			surfaceHover: foundation.slate[300],
-			surfaceActive: foundation.slate[400],
-			text: foundation.slate[900],
-			border: foundation.slate[300],
-			weak: getWeakColor(foundation.slate[200], 25),
-		},
-		surface: {
-			background: foundation.neutral.white,
-			backgroundElevated: foundation.slate[50],
-			outline: foundation.slate[300],
-			text: foundation.slate[900],
-			textMuted: foundation.slate[500],
-			divider: "rgba(15, 23, 42, 0.08)",
-		},
+/** Color tokens for the basic light theme. Exported so contrast tests can check the values directly */
+export const basicLightColors = {
+	primary: primaryColorVarRefs(lightColors.palette.primary),
+	secondary: {
+		surface: foundation.slate[500],
+		surfaceHover: foundation.slate[600],
+		surfaceActive: foundation.slate[700],
+		text: foundation.neutral.white,
+		border: foundation.slate[600],
+		weak: getWeakColor(foundation.slate[500], 25),
 	},
+	success: {
+		surface: foundation.green[700],
+		surfaceHover: foundation.green[800],
+		surfaceActive: foundation.green[900],
+		text: foundation.neutral.white,
+		border: foundation.green[800],
+		weak: getWeakColor(foundation.green[700], 25),
+	},
+	warning: {
+		surface: foundation.yellow[400],
+		surfaceHover: foundation.yellow[500],
+		surfaceActive: foundation.yellow[600],
+		text: foundation.slate[900],
+		border: foundation.yellow[500],
+		weak: getWeakColor(foundation.yellow[400], 25),
+	},
+	danger: {
+		surface: foundation.red[600],
+		surfaceHover: foundation.red[700],
+		surfaceActive: foundation.red[800],
+		text: foundation.neutral.white,
+		border: foundation.red[700],
+		weak: getWeakColor(foundation.red[600], 25),
+	},
+	neutral: {
+		surface: foundation.slate[200],
+		surfaceHover: foundation.slate[300],
+		surfaceActive: foundation.slate[400],
+		text: foundation.slate[900],
+		border: foundation.slate[300],
+		weak: getWeakColor(foundation.slate[200], 25),
+	},
+	surface: {
+		background: foundation.neutral.white,
+		backgroundElevated: foundation.slate[50],
+		outline: foundation.slate[300],
+		text: foundation.slate[900],
+		textMuted: foundation.slate[500],
+		divider: "rgba(15, 23, 42, 0.08)",
+	},
+};
+
+export const basicLightTheme = createTheme(semanticTokens, {
+	color: basicLightColors,
 	spacing: foundation.spacing,
 	typography: {
 		fontFamily: {
@@ -128,58 +131,61 @@ export const basicLightTheme = createTheme(semanticTokens, {
 	},
 });
 
-export const basicDarkTheme = createTheme(semanticTokens, {
-	color: {
-		primary: primaryColorVarRefs(darkColors.palette.primary),
-		secondary: {
-			surface: foundation.slate[400],
-			surfaceHover: foundation.slate[500],
-			surfaceActive: foundation.slate[600],
-			text: foundation.slate[900],
-			border: foundation.slate[500],
-			weak: getWeakColor(foundation.slate[400], 35, "black"),
-		},
-		success: {
-			surface: foundation.green[500],
-			surfaceHover: foundation.green[600],
-			surfaceActive: foundation.green[700],
-			text: foundation.slate[900],
-			border: foundation.green[600],
-			weak: getWeakColor(foundation.green[500], 35, "black"),
-		},
-		warning: {
-			surface: foundation.yellow[300],
-			surfaceHover: foundation.yellow[400],
-			surfaceActive: foundation.yellow[500],
-			text: foundation.slate[900],
-			border: foundation.yellow[400],
-			weak: getWeakColor(foundation.yellow[300], 35, "black"),
-		},
-		danger: {
-			surface: foundation.red[400],
-			surfaceHover: foundation.red[500],
-			surfaceActive: foundation.red[600],
-			text: foundation.slate[900],
-			border: foundation.red[500],
-			weak: getWeakColor(foundation.red[400], 35, "black"),
-		},
-		neutral: {
-			surface: foundation.slate[800],
-			surfaceHover: foundation.slate[700],
-			surfaceActive: foundation.slate[600],
-			text: foundation.slate[200],
-			border: foundation.slate[700],
-			weak: getWeakColor(foundation.slate[800], 35, "black"),
-		},
-		surface: {
-			background: foundation.slate[900],
-			backgroundElevated: foundation.slate[800],
-			outline: foundation.slate[800],
-			text: foundation.slate[200],
-			textMuted: foundation.slate[400],
-			divider: "rgba(148, 163, 184, 0.24)",
-		},
+/** Color tokens for the basic dark theme. Exported so contrast tests can check the values directly */
+export const basicDarkColors = {
+	primary: primaryColorVarRefs(darkColors.palette.primary),
+	secondary: {
+		surface: foundation.slate[400],
+		surfaceHover: foundation.slate[300],
+		surfaceActive: foundation.slate[200],
+		text: foundation.slate[900],
+		border: foundation.slate[300],
+		weak: getWeakColor(foundation.slate[400], 35, "black"),
 	},
+	success: {
+		surface: foundation.green[500],
+		surfaceHover: foundation.green[400],
+		surfaceActive: foundation.green[300],
+		text: foundation.slate[900],
+		border: foundation.green[400],
+		weak: getWeakColor(foundation.green[500], 35, "black"),
+	},
+	warning: {
+		surface: foundation.yellow[300],
+		surfaceHover: foundation.yellow[400],
+		surfaceActive: foundation.yellow[500],
+		text: foundation.slate[900],
+		border: foundation.yellow[400],
+		weak: getWeakColor(foundation.yellow[300], 35, "black"),
+	},
+	danger: {
+		surface: foundation.red[400],
+		surfaceHover: foundation.red[300],
+		surfaceActive: foundation.red[200],
+		text: foundation.slate[900],
+		border: foundation.red[300],
+		weak: getWeakColor(foundation.red[400], 35, "black"),
+	},
+	neutral: {
+		surface: foundation.slate[800],
+		surfaceHover: foundation.slate[700],
+		surfaceActive: foundation.slate[600],
+		text: foundation.slate[200],
+		border: foundation.slate[700],
+		weak: getWeakColor(foundation.slate[800], 35, "black"),
+	},
+	surface: {
+		background: foundation.slate[900],
+		backgroundElevated: foundation.slate[800],
+		outline: foundation.slate[800],
+		text: foundation.slate[200],
+		textMuted: foundation.slate[400],
+		divider: "rgba(148, 163, 184, 0.24)",
+	},
+};
+
+export const basicDarkTheme = createTheme(semanticTokens, {
+	color: basicDarkColors,
 	spacing: foundation.spacing,
 	typography: {
 		fontFamily: {
