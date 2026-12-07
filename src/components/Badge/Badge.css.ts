@@ -223,7 +223,7 @@ export const badge = recipe({
 			variants: { variant: "outline", intent: "primary" },
 			style: {
 				borderColor: themeContract.color.primary.border,
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				selectors: createThemeSelectors("primary", "outline"),
 			},
 		},
@@ -231,7 +231,7 @@ export const badge = recipe({
 			variants: { variant: "outline", intent: "secondary" },
 			style: {
 				borderColor: themeContract.color.secondary.border,
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				selectors: createThemeSelectors("secondary", "outline"),
 			},
 		},
@@ -239,7 +239,7 @@ export const badge = recipe({
 			variants: { variant: "outline", intent: "success" },
 			style: {
 				borderColor: themeContract.color.success.border,
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				selectors: createThemeSelectors("success", "outline"),
 			},
 		},
@@ -247,7 +247,7 @@ export const badge = recipe({
 			variants: { variant: "outline", intent: "warning" },
 			style: {
 				borderColor: themeContract.color.warning.border,
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				selectors: createThemeSelectors("warning", "outline"),
 			},
 		},
@@ -255,7 +255,7 @@ export const badge = recipe({
 			variants: { variant: "outline", intent: "danger" },
 			style: {
 				borderColor: themeContract.color.danger.border,
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				selectors: createThemeSelectors("danger", "outline"),
 			},
 		},
@@ -273,7 +273,7 @@ export const badge = recipe({
 			variants: { variant: "subtle", intent: "primary" },
 			style: {
 				backgroundColor: `${themeContract.color.primary.surface}20`,
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
 				margin: "0",
@@ -284,7 +284,7 @@ export const badge = recipe({
 			variants: { variant: "subtle", intent: "secondary" },
 			style: {
 				backgroundColor: `${themeContract.color.secondary.surface}20`,
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
 				margin: "0",
@@ -295,7 +295,7 @@ export const badge = recipe({
 			variants: { variant: "subtle", intent: "success" },
 			style: {
 				backgroundColor: `${themeContract.color.success.surface}20`,
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
 				margin: "0",
@@ -306,7 +306,7 @@ export const badge = recipe({
 			variants: { variant: "subtle", intent: "warning" },
 			style: {
 				backgroundColor: `${themeContract.color.warning.surface}20`,
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
 				margin: "0",
@@ -317,7 +317,7 @@ export const badge = recipe({
 			variants: { variant: "subtle", intent: "danger" },
 			style: {
 				backgroundColor: `${themeContract.color.danger.surface}20`,
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				borderColor: "transparent",
 				boxShadow: "none",
 				margin: "0",
@@ -341,7 +341,7 @@ export const badge = recipe({
 			variants: { variant: "weak", intent: "primary" },
 			style: {
 				backgroundColor: themeContract.color.primary.weak,
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				borderColor: "transparent",
 				selectors: createThemeSelectors("primary", "weak"),
 			},
@@ -350,7 +350,7 @@ export const badge = recipe({
 			variants: { variant: "weak", intent: "secondary" },
 			style: {
 				backgroundColor: themeContract.color.secondary.weak,
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				borderColor: "transparent",
 				selectors: createThemeSelectors("secondary", "weak"),
 			},
@@ -359,7 +359,7 @@ export const badge = recipe({
 			variants: { variant: "weak", intent: "success" },
 			style: {
 				backgroundColor: themeContract.color.success.weak,
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				borderColor: "transparent",
 				selectors: createThemeSelectors("success", "weak"),
 			},
@@ -368,7 +368,7 @@ export const badge = recipe({
 			variants: { variant: "weak", intent: "warning" },
 			style: {
 				backgroundColor: themeContract.color.warning.weak,
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				borderColor: "transparent",
 				selectors: createThemeSelectors("warning", "weak"),
 			},
@@ -377,7 +377,7 @@ export const badge = recipe({
 			variants: { variant: "weak", intent: "danger" },
 			style: {
 				backgroundColor: themeContract.color.danger.weak,
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				borderColor: "transparent",
 				selectors: createThemeSelectors("danger", "weak"),
 			},
