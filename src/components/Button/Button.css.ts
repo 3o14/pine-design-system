@@ -476,7 +476,7 @@ export const button = recipe({
 		{
 			variants: { variant: "outline", intent: "primary" },
 			style: {
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				borderColor: themeContract.color.primary.border,
 				boxShadow: "none",
 				selectors: {
@@ -496,7 +496,7 @@ export const button = recipe({
 		{
 			variants: { variant: "outline", intent: "secondary" },
 			style: {
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				borderColor: themeContract.color.secondary.border,
 				boxShadow: "none",
 				selectors: {
@@ -516,7 +516,7 @@ export const button = recipe({
 		{
 			variants: { variant: "outline", intent: "success" },
 			style: {
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				borderColor: themeContract.color.success.border,
 				boxShadow: "none",
 				selectors: {
@@ -536,7 +536,7 @@ export const button = recipe({
 		{
 			variants: { variant: "outline", intent: "warning" },
 			style: {
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				borderColor: themeContract.color.warning.border,
 				boxShadow: "none",
 				selectors: {
@@ -556,7 +556,7 @@ export const button = recipe({
 		{
 			variants: { variant: "outline", intent: "danger" },
 			style: {
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				borderColor: themeContract.color.danger.border,
 				boxShadow: "none",
 				selectors: {
@@ -598,7 +598,7 @@ export const button = recipe({
 		{
 			variants: { variant: "ghost", intent: "primary" },
 			style: {
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				selectors: {
 					"&:hover:not(:disabled)": {
 						backgroundColor: themeContract.color.primary.weak,
@@ -613,7 +613,7 @@ export const button = recipe({
 		{
 			variants: { variant: "ghost", intent: "secondary" },
 			style: {
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				selectors: {
 					"&:hover:not(:disabled)": {
 						backgroundColor: themeContract.color.secondary.weak,
@@ -628,7 +628,7 @@ export const button = recipe({
 		{
 			variants: { variant: "ghost", intent: "success" },
 			style: {
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				selectors: {
 					"&:hover:not(:disabled)": {
 						backgroundColor: themeContract.color.success.weak,
@@ -643,7 +643,7 @@ export const button = recipe({
 		{
 			variants: { variant: "ghost", intent: "warning" },
 			style: {
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				selectors: {
 					"&:hover:not(:disabled)": {
 						backgroundColor: themeContract.color.warning.weak,
@@ -658,7 +658,7 @@ export const button = recipe({
 		{
 			variants: { variant: "ghost", intent: "danger" },
 			style: {
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				selectors: {
 					"&:hover:not(:disabled)": {
 						backgroundColor: themeContract.color.danger.weak,
@@ -691,7 +691,7 @@ export const button = recipe({
 			variants: { variant: "weak", intent: "primary" },
 			style: {
 				backgroundColor: themeContract.color.primary.weak,
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				borderColor: "transparent",
 				boxShadow: themeContract.shadow.small,
 				selectors: {
@@ -712,7 +712,7 @@ export const button = recipe({
 			variants: { variant: "weak", intent: "secondary" },
 			style: {
 				backgroundColor: themeContract.color.secondary.weak,
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				borderColor: "transparent",
 				boxShadow: themeContract.shadow.small,
 				selectors: {
@@ -733,7 +733,7 @@ export const button = recipe({
 			variants: { variant: "weak", intent: "success" },
 			style: {
 				backgroundColor: themeContract.color.success.weak,
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				borderColor: "transparent",
 				boxShadow: themeContract.shadow.small,
 				selectors: {
@@ -754,7 +754,7 @@ export const button = recipe({
 			variants: { variant: "weak", intent: "warning" },
 			style: {
 				backgroundColor: themeContract.color.warning.weak,
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				borderColor: "transparent",
 				boxShadow: themeContract.shadow.small,
 				selectors: {
@@ -775,7 +775,7 @@ export const button = recipe({
 			variants: { variant: "weak", intent: "danger" },
 			style: {
 				backgroundColor: themeContract.color.danger.weak,
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				borderColor: "transparent",
 				boxShadow: themeContract.shadow.small,
 				selectors: {
