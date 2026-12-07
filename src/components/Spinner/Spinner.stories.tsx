@@ -104,7 +104,9 @@ export const WithText: Story = {
 	render: () => (
 		<div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
 			<Spinner size="small" label="Loading comments" />
-			<span aria-hidden="true">Loading comments…</span>
+			<Text as="span" size="small" aria-hidden="true">
+				Loading comments…
+			</Text>
 		</div>
 	),
 };
