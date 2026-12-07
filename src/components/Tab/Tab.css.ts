@@ -78,7 +78,7 @@ export const tab = recipe({
 				cursor: "not-allowed",
 			},
 			"&[data-focus-visible]": {
-				outline: `2px solid ${themeContract.color.primary.surface}`,
+				outline: `2px solid ${themeContract.color.primary.foreground}`,
 				outlineOffset: "2px",
 			},
 			[themeSelector(gameThemes, `${tabPath}&`, root)]: {
