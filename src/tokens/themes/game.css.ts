@@ -4,7 +4,7 @@ import * as foundation from "../foundation";
 import { getWeakColor } from "../utils/getWeakColor";
 import { toNeon } from "../utils/adaptColor";
 import { primaryColorVarRefs } from "../utils/primaryColorVarRefs";
-import { lightColors, darkColors } from "../colors";
+import { lightColors, gameDarkPrimary } from "../colors";
 
 // The url() must be relative to this CSS file, not a site-root absolute path
 // ("/font/..."). The shipped dist/style-game.css has to point at
@@ -177,45 +177,37 @@ export const gameLightTheme = createTheme(semanticTokens, {
 	},
 });
 
+/**
+ * Saturated arcade colors for the game dark solid intents. toNeon() lifts lightness, which
+ * turns the 400 steps used on dark backgrounds into near-white pastels (#d6eeff, #ffefd6).
+ * These stay vivid and keep at least 5.5:1 with the slate-900 text. Hover and active mix in
+ * white (18% and 32%), which only raises the contrast.
+ */
+const arcade = {
+	blue: { base: "#1fb8ff", hover: "#47c5ff", active: "#67cfff" },
+	green: { base: "#22e06b", hover: "#4ae686", active: "#69ea9a" },
+	orange: { base: "#ffb020", hover: "#ffbe48", active: "#ffc967" },
+	red: { base: "#ff4d5e", hover: "#ff6d7b", active: "#ff8692" },
+};
+
+/** A game dark solid intent: the arcade color as the surface, with dark text */
+const arcadeIntent = ({ base, hover, active }: (typeof arcade)[keyof typeof arcade]) => ({
+	surface: base,
+	surfaceHover: hover,
+	surfaceActive: active,
+	text: foundation.slate[900],
+	border: hover,
+	weak: getWeakColor(base, 35, "black"),
+	foreground: hover,
+});
+
 /** Color tokens for the game dark theme. Exported so contrast tests can check the values directly */
 export const gameDarkColors = {
-	primary: primaryColorVarRefs(darkColors.palette.primary),
-	secondary: {
-		surface: neonBlue[400],
-		surfaceHover: neonBlue[500],
-		surfaceActive: neonBlue[600],
-		text: foundation.slate[900],
-		border: neonBlue[500],
-		weak: getWeakColor(neonBlue[400], 35, "black"),
-		foreground: neonBlue[400],
-	},
-	success: {
-		surface: neonGreen[400],
-		surfaceHover: neonGreen[500],
-		surfaceActive: neonGreen[600],
-		text: foundation.slate[900],
-		border: neonGreen[500],
-		weak: getWeakColor(neonGreen[400], 35, "black"),
-		foreground: neonGreen[400],
-	},
-	warning: {
-		surface: neonOrange[400],
-		surfaceHover: neonOrange[500],
-		surfaceActive: neonOrange[600],
-		text: foundation.slate[900],
-		border: neonOrange[500],
-		weak: getWeakColor(neonOrange[400], 35, "black"),
-		foreground: neonOrange[400],
-	},
-	danger: {
-		surface: foundation.red[400],
-		surfaceHover: foundation.red[300],
-		surfaceActive: foundation.red[200],
-		text: foundation.slate[900],
-		border: foundation.red[300],
-		weak: getWeakColor(foundation.red[400], 35, "black"),
-		foreground: foundation.red[300],
-	},
+	primary: primaryColorVarRefs(gameDarkPrimary),
+	secondary: arcadeIntent(arcade.blue),
+	success: arcadeIntent(arcade.green),
+	warning: arcadeIntent(arcade.orange),
+	danger: arcadeIntent(arcade.red),
 	neutral: {
 		surface: foundation.slate[800],
 		surfaceHover: foundation.slate[700],
