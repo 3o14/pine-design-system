@@ -112,7 +112,7 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "
 	 * control that the alert was about), since the focused button disappears with it.
 	 */
 	onClose?: () => void;
-	/** Accessible name of the dismiss button. Default: 'Dismiss'. */
+	/** Accessible name of the dismiss button. A blank value falls back to the default. Default: 'Dismiss'. */
 	closeLabel?: string;
 }
 

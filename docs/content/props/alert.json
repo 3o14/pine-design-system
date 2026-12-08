@@ -53,7 +53,7 @@
   {
     "name": "closeLabel",
     "type": "string",
-    "description": "Accessible name of the dismiss button. Default: 'Dismiss'.",
+    "description": "Accessible name of the dismiss button. A blank value falls back to the default. Default: 'Dismiss'.",
     "default": "\"Dismiss\"",
     "required": false
   }
