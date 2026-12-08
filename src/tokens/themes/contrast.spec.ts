@@ -6,6 +6,7 @@ import {
 	lightColors,
 	darkColors,
 	crayonLightPrimary,
+	gameDarkPrimary,
 	type ColorIntent,
 	type ColorScale,
 	type IntentColorScale,
@@ -121,5 +122,9 @@ describe("intent foreground token contrast", () => {
 
 	it("crayon light uses its own pastel primary", () => {
 		expect(resolve(crayonLightColors.primary.surface)).toBe(crayonLightPrimary.surface);
+	});
+
+	it("game dark uses its own arcade violet primary", () => {
+		expect(resolve(gameDarkColors.primary.surface)).toBe(gameDarkPrimary.surface);
 	});
 });

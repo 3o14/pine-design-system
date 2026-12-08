@@ -6,7 +6,7 @@ import { render, waitFor } from "@testing-library/react";
 import { ThemeProvider } from "./ThemeProvider";
 import { useTheme } from "./useTheme";
 import { generateColorScale, PRIMARY_COLOR_CSS_VAR_NAMES } from "@/tokens/utils";
-import { lightColors, crayonLightPrimary } from "@/tokens/colors";
+import { lightColors, darkColors, crayonLightPrimary, gameDarkPrimary } from "@/tokens/colors";
 import { basicDarkTheme, basicLightTheme, gameDarkTheme, gameLightTheme } from "@/tokens/themes";
 
 function mockMatchMedia(initialMatches: boolean) {
@@ -291,6 +291,38 @@ describe("ThemeProvider", () => {
 			const style = captured?.primaryColorStyle as Record<string, string>;
 			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.surface]).toBe(crayonLightPrimary.surface);
 			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.foreground]).toBe(crayonLightPrimary.foreground);
+		});
+
+		it("uses the arcade violet primary as the default in game dark", () => {
+			mockMatchMedia(false);
+
+			let captured: ReturnType<typeof useTheme>;
+			render(
+				<ThemeProvider design="game" theme="dark" syncWithSystem={false}>
+					<Probe onValue={(ctx) => (captured = ctx)} />
+				</ThemeProvider>
+			);
+
+			const style = captured?.primaryColorStyle as Record<string, string>;
+			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.surface]).toBe(gameDarkPrimary.surface);
+			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.foreground]).toBe(gameDarkPrimary.foreground);
+		});
+
+		it("keeps the shared dark primary as the default in basic and crayon dark", () => {
+			mockMatchMedia(false);
+
+			for (const design of ["basic", "crayon"] as const) {
+				let captured: ReturnType<typeof useTheme>;
+				const { unmount } = render(
+					<ThemeProvider design={design} theme="dark" syncWithSystem={false}>
+						<Probe onValue={(ctx) => (captured = ctx)} />
+					</ThemeProvider>
+				);
+
+				const style = captured?.primaryColorStyle as Record<string, string>;
+				expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.surface]).toBe(darkColors.palette.primary.surface);
+				unmount();
+			}
 		});
 	});
 
