@@ -440,10 +440,10 @@ describe("Text", () => {
 			expect(color).not.toBe(themeContract.color.neutral.surface);
 		});
 
-		it("still resolves colored intents to their own surface token (untouched by the fix)", () => {
+		it("resolves colored intents to their own foreground token", () => {
 			render(<Text intent="primary">Primary text</Text>);
 			const color = getComputedStyle(screen.getByText("Primary text")).color;
-			expect(color).toBe(themeContract.color.primary.surface);
+			expect(color).toBe(themeContract.color.primary.foreground);
 		});
 
 		describe("in a dark ThemeProvider", () => {

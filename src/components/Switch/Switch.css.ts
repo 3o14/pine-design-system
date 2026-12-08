@@ -57,7 +57,7 @@ const trackBase = style({
 	transition: "background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
 	selectors: {
 		"button:focus-visible &": {
-			outline: `2px solid ${themeContract.color.primary.surface}`,
+			outline: `2px solid ${themeContract.color.primary.foreground}`,
 			outlineOffset: "2px",
 		},
 		"button:disabled &": {

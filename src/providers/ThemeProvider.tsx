@@ -14,7 +14,7 @@ import {
 	type ThemeContextValue,
 } from "./ThemeContext";
 import { generateColorScale, getPrimaryColorVars } from "@/tokens/utils";
-import { lightColors, darkColors } from "@/tokens/colors";
+import { getDefaultPrimaryScale } from "@/tokens/colors";
 import {
 	basicLightTheme,
 	basicDarkTheme,
@@ -249,13 +249,13 @@ export const ThemeProvider = ({
 	}, [design, theme]);
 
 	// The themes read the primary scale from `--pie-primary-*` custom properties, falling back
-	// to the default scale. They are set on the container and, through context, on the portal
+	// to the design's default scale. They are set on the container and, through context, on the portal
 	// element of the library's popups (see usePortalThemeProps). They are deliberately not set
 	// on <html>: that would override a consumer's own :root values and applyPrimaryColorVars(),
 	// and nested providers would remove each other's values on unmount.
 	const { primaryColorVars, primaryColorError } = useMemo(() => {
 		const isDark = theme === "dark";
-		let scale = isDark ? darkColors.palette.primary : lightColors.palette.primary;
+		let scale = getDefaultPrimaryScale(design, theme);
 		let error: unknown;
 
 		if (primaryColor) {
@@ -267,7 +267,7 @@ export const ThemeProvider = ({
 		}
 
 		return { primaryColorVars: getPrimaryColorVars(scale), primaryColorError: error };
-	}, [primaryColor, theme]);
+	}, [primaryColor, theme, design]);
 	const primaryColorStyle = primaryColorVars as React.CSSProperties;
 
 	useEffect(() => {

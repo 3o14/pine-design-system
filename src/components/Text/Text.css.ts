@@ -61,19 +61,19 @@ export const weightVariants = styleVariants({
 
 export const intentVariants = styleVariants({
 	primary: {
-		color: themeContract.color.primary.surface,
+		color: themeContract.color.primary.foreground,
 	},
 	secondary: {
-		color: themeContract.color.secondary.surface,
+		color: themeContract.color.secondary.foreground,
 	},
 	success: {
-		color: themeContract.color.success.surface,
+		color: themeContract.color.success.foreground,
 	},
 	warning: {
-		color: themeContract.color.warning.surface,
+		color: themeContract.color.warning.foreground,
 	},
 	danger: {
-		color: themeContract.color.danger.surface,
+		color: themeContract.color.danger.foreground,
 	},
 	neutral: {
 		color: themeContract.color.neutral.text,

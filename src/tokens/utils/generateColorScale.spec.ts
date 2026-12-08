@@ -127,9 +127,8 @@ describe("generateColorScale", () => {
 		);
 	});
 
-	it("gives the dark mode weak background at least 3:1 against surface (the outline text color)", () => {
-		// The outline variant uses color: <intent>.surface on a hover background of
-		// <intent>.weak, so this is the contrast users see on the button.
+	it("gives the dark mode weak background at least 3:1 against surface", () => {
+		// The weak tint has to stay distinct from the solid surface it is mixed from.
 		const samplePrimaryColors = ["#8b5cf6", "#a78bfa", "#70c3ff", "#f87171"];
 
 		for (const primary of samplePrimaryColors) {
@@ -140,6 +139,32 @@ describe("generateColorScale", () => {
 
 			expect(ratio).toBeGreaterThanOrEqual(3);
 		}
+	});
+
+	// Outline, ghost, and weak variants put `foreground` text on the page and on the weak tint.
+	// The light pages are white, slate-50, and cream-50; the dark ones slate-900/800 and
+	// charcoal-900/800.
+	it.each(SAMPLE_COLORS)("gives %s a light mode foreground that reads on every light page and on weak", (color) => {
+		const scale = generateColorScale(color, false);
+		const weak = mix(scale.surface, "#ffffff", 25);
+		for (const page of ["#ffffff", "#f8fafc", "#fffefb"]) {
+			expect(hexContrast(scale.foreground, page)).toBeGreaterThanOrEqual(4.5);
+		}
+		expect(contrastRatio(hexToRgb(scale.foreground), weak)).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it.each(SAMPLE_COLORS)("gives %s a dark mode foreground that reads on every dark page and on weak", (color) => {
+		const scale = generateColorScale(color, true);
+		const weak = mix(scale.surface, "#000000", 35);
+		for (const page of ["#0f172a", "#1e293b", "#0f0f0f", "#1e1e1e"]) {
+			expect(hexContrast(scale.foreground, page)).toBeGreaterThanOrEqual(4.5);
+		}
+		expect(contrastRatio(hexToRgb(scale.foreground), weak)).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it("keeps the surface as the foreground when it already reads", () => {
+		// #1e3a8a is dark enough for white pages and its own weak tint.
+		expect(generateColorScale("#1e3a8a", false).foreground).toBe("#1e3a8a");
 	});
 
 	it("rejects a value that is not a hex color", () => {

@@ -78,7 +78,7 @@ export const tab = recipe({
 				cursor: "not-allowed",
 			},
 			"&[data-focus-visible]": {
-				outline: `2px solid ${themeContract.color.primary.surface}`,
+				outline: `2px solid ${themeContract.color.primary.foreground}`,
 				outlineOffset: "2px",
 			},
 			[themeSelector(gameThemes, `${tabPath}&`, root)]: {
@@ -114,7 +114,7 @@ export const tab = recipe({
 			style: {
 				selectors: {
 					"&[data-selected]": {
-						color: themeContract.color.primary.surface,
+						color: themeContract.color.primary.foreground,
 						fontWeight: themeContract.typography.fontWeight.bold,
 					},
 				},
@@ -126,7 +126,7 @@ export const tab = recipe({
 			style: {
 				selectors: {
 					"&[data-selected]": {
-						color: themeContract.color.secondary.surface,
+						color: themeContract.color.secondary.foreground,
 						fontWeight: themeContract.typography.fontWeight.bold,
 					},
 				},
@@ -138,7 +138,7 @@ export const tab = recipe({
 			style: {
 				selectors: {
 					"&[data-selected]": {
-						color: themeContract.color.success.surface,
+						color: themeContract.color.success.foreground,
 						fontWeight: themeContract.typography.fontWeight.bold,
 					},
 				},
@@ -150,7 +150,7 @@ export const tab = recipe({
 			style: {
 				selectors: {
 					"&[data-selected]": {
-						color: themeContract.color.warning.surface,
+						color: themeContract.color.warning.foreground,
 						fontWeight: themeContract.typography.fontWeight.bold,
 					},
 				},
@@ -162,7 +162,7 @@ export const tab = recipe({
 			style: {
 				selectors: {
 					"&[data-selected]": {
-						color: themeContract.color.danger.surface,
+						color: themeContract.color.danger.foreground,
 						fontWeight: themeContract.typography.fontWeight.bold,
 					},
 				},
@@ -192,23 +192,23 @@ export const tabSelected = recipe({
 	variants: {
 		intent: {
 			primary: {
-				color: themeContract.color.primary.surface,
+				color: themeContract.color.primary.foreground,
 				fontWeight: themeContract.typography.fontWeight.bold,
 			},
 			secondary: {
-				color: themeContract.color.secondary.surface,
+				color: themeContract.color.secondary.foreground,
 				fontWeight: themeContract.typography.fontWeight.bold,
 			},
 			success: {
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 				fontWeight: themeContract.typography.fontWeight.bold,
 			},
 			warning: {
-				color: themeContract.color.warning.surface,
+				color: themeContract.color.warning.foreground,
 				fontWeight: themeContract.typography.fontWeight.bold,
 			},
 			danger: {
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 				fontWeight: themeContract.typography.fontWeight.bold,
 			},
 			neutral: {

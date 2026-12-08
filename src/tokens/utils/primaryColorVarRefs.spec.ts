@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { primaryColorVarRefs } from "./primaryColorVarRefs";
 import { PRIMARY_COLOR_CSS_VAR_NAMES } from "./constants";
-import { lightColors, darkColors } from "../colors";
+import { lightColors, getDefaultPrimaryScale } from "../colors";
 import { gameLightColors, gameDarkColors } from "../themes/game.css";
 import { crayonLightColors, crayonDarkColors } from "../themes/crayon.css";
 
@@ -16,12 +16,13 @@ describe("primaryColorVarRefs", () => {
 
 	// Outside a ThemeProvider (or in content portaled outside one) nothing sets the
 	// --pie-primary-* properties, so the themes must carry a fallback for each mode.
+	// The fallback is the same default scale ThemeProvider sets for that design and mode.
 	it.each([
-		["game light", gameLightColors, lightColors],
-		["game dark", gameDarkColors, darkColors],
-		["crayon light", crayonLightColors, lightColors],
-		["crayon dark", crayonDarkColors, darkColors],
-	])("gives the %s theme a fallback for its color mode", (_, themeColors, modeColors) => {
-		expect(themeColors.primary).toEqual(primaryColorVarRefs(modeColors.palette.primary));
+		["game", "light", gameLightColors],
+		["game", "dark", gameDarkColors],
+		["crayon", "light", crayonLightColors],
+		["crayon", "dark", crayonDarkColors],
+	] as const)("gives the %s %s theme its default primary scale as the fallback", (design, mode, themeColors) => {
+		expect(themeColors.primary).toEqual(primaryColorVarRefs(getDefaultPrimaryScale(design, mode)));
 	});
 });

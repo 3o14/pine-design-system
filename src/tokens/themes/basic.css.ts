@@ -15,6 +15,7 @@ export const basicLightColors = {
 		text: foundation.neutral.white,
 		border: foundation.slate[600],
 		weak: getWeakColor(foundation.slate[500], 25),
+		foreground: foundation.slate[600],
 	},
 	success: {
 		surface: foundation.green[700],
@@ -23,6 +24,7 @@ export const basicLightColors = {
 		text: foundation.neutral.white,
 		border: foundation.green[800],
 		weak: getWeakColor(foundation.green[700], 25),
+		foreground: foundation.green[800],
 	},
 	warning: {
 		surface: foundation.yellow[400],
@@ -31,6 +33,7 @@ export const basicLightColors = {
 		text: foundation.slate[900],
 		border: foundation.yellow[500],
 		weak: getWeakColor(foundation.yellow[400], 25),
+		foreground: foundation.yellow[800],
 	},
 	danger: {
 		surface: foundation.red[600],
@@ -39,6 +42,7 @@ export const basicLightColors = {
 		text: foundation.neutral.white,
 		border: foundation.red[700],
 		weak: getWeakColor(foundation.red[600], 25),
+		foreground: foundation.red[800],
 	},
 	neutral: {
 		surface: foundation.slate[200],
@@ -47,6 +51,7 @@ export const basicLightColors = {
 		text: foundation.slate[900],
 		border: foundation.slate[300],
 		weak: getWeakColor(foundation.slate[200], 25),
+		foreground: foundation.slate[500],
 	},
 	surface: {
 		background: foundation.neutral.white,
@@ -141,6 +146,7 @@ export const basicDarkColors = {
 		text: foundation.slate[900],
 		border: foundation.slate[300],
 		weak: getWeakColor(foundation.slate[400], 35, "black"),
+		foreground: foundation.slate[400],
 	},
 	success: {
 		surface: foundation.green[500],
@@ -149,6 +155,7 @@ export const basicDarkColors = {
 		text: foundation.slate[900],
 		border: foundation.green[400],
 		weak: getWeakColor(foundation.green[500], 35, "black"),
+		foreground: foundation.green[500],
 	},
 	warning: {
 		surface: foundation.yellow[300],
@@ -157,6 +164,7 @@ export const basicDarkColors = {
 		text: foundation.slate[900],
 		border: foundation.yellow[400],
 		weak: getWeakColor(foundation.yellow[300], 35, "black"),
+		foreground: foundation.yellow[300],
 	},
 	danger: {
 		surface: foundation.red[400],
@@ -165,6 +173,7 @@ export const basicDarkColors = {
 		text: foundation.slate[900],
 		border: foundation.red[300],
 		weak: getWeakColor(foundation.red[400], 35, "black"),
+		foreground: foundation.red[300],
 	},
 	neutral: {
 		surface: foundation.slate[800],
@@ -173,6 +182,7 @@ export const basicDarkColors = {
 		text: foundation.slate[200],
 		border: foundation.slate[700],
 		weak: getWeakColor(foundation.slate[800], 35, "black"),
+		foreground: foundation.slate[400],
 	},
 	surface: {
 		background: foundation.slate[900],

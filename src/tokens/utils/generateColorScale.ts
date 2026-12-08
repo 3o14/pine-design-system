@@ -1,4 +1,4 @@
-import { type ColorScale } from "../colors";
+import { type IntentColorScale } from "../colors";
 import { getWeakColor } from "./getWeakColor";
 
 /** Text colors a generated scale chooses between. */
@@ -10,6 +10,14 @@ const MIN_CONTRAST = 4.5;
 
 /** How far the surface moves per step when it has to be adjusted to reach MIN_CONTRAST. */
 const ADJUST_STEP_PERCENT = 2;
+
+/**
+ * The page backgrounds `foreground` has to read on, per mode: the darkest light one
+ * (slate-50, the elevated background in basic and game) and the lightest dark one
+ * (slate-800). Every other theme background contrasts more.
+ */
+const LIGHT_PAGE_BACKGROUND = "#f8fafc";
+const DARK_PAGE_BACKGROUND = "#1e293b";
 
 /**
  * Normalizes a hex color to #RRGGBB.
@@ -82,6 +90,13 @@ function lighten(hex: string, percent: number): string {
 }
 
 /**
+ * Mixes a hex color with white or black, like `color-mix(in srgb, color percent%, target)`.
+ */
+function mixHex(hex: string, percent: number, target: "white" | "black"): string {
+	return target === "white" ? lighten(hex, 100 - percent) : darken(hex, 100 - percent);
+}
+
+/**
  * Generates a primary ColorScale from a hex color.
  *
  * Every solid state keeps its text at WCAG AA (4.5:1) or above:
@@ -91,6 +106,8 @@ function lighten(hex: string, percent: number): string {
  *   close to the given color as possible.
  * - Hover and active move away from the text color (darker under white text, lighter under
  *   dark text), so they never contrast less than the surface.
+ * - `foreground` is the surface, darkened in light mode or lightened in dark mode until it
+ *   reaches 4.5:1 on the page background and on the `weak` background.
  *
  * @param primaryHex - Primary color (hex, e.g. "#7c3aed")
  * @param isDark - Whether the scale is for dark mode. Only changes the `weak` tint, which
@@ -101,10 +118,10 @@ function lighten(hex: string, percent: number): string {
  * ```ts
  * generateColorScale("#7c3aed");
  * // { surface: "#7c3aed", surfaceHover: "#7034d5", surfaceActive: "#632ebe",
- * //   text: "#ffffff", border: "#7034d5", weak: "color-mix(...)" }
+ * //   text: "#ffffff", border: "#7034d5", weak: "color-mix(...)", foreground: "#7034d5" }
  * ```
  */
-export function generateColorScale(primaryHex: string, isDark: boolean = false): ColorScale {
+export function generateColorScale(primaryHex: string, isDark: boolean = false): IntentColorScale {
 	if (!/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(primaryHex)) {
 		throw new Error(
 			`Invalid hex color format: ${primaryHex}. Expected format: #RRGGBB or #RGB`
@@ -129,6 +146,17 @@ export function generateColorScale(primaryHex: string, isDark: boolean = false):
 	// its contrast with light text, so dark mode mixes toward black.
 	const weak = isDark ? getWeakColor(surface, 35, "black") : getWeakColor(surface, 25);
 
+	const backgrounds = isDark
+		? [DARK_PAGE_BACKGROUND, mixHex(surface, 35, "black")]
+		: [LIGHT_PAGE_BACKGROUND, mixHex(surface, 25, "white")];
+	const towardReadable = isDark ? lighten : darken;
+	const readsOnAll = (color: string) =>
+		backgrounds.every((background) => contrastRatio(color, background) >= MIN_CONTRAST);
+	let foreground = surface;
+	for (let percent = ADJUST_STEP_PERCENT; !readsOnAll(foreground); percent += ADJUST_STEP_PERCENT) {
+		foreground = towardReadable(surface, percent);
+	}
+
 	return {
 		surface,
 		surfaceHover,
@@ -136,5 +164,6 @@ export function generateColorScale(primaryHex: string, isDark: boolean = false):
 		text,
 		border: surfaceHover,
 		weak,
+		foreground,
 	};
 }

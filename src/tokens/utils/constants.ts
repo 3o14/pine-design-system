@@ -11,6 +11,7 @@ export const PRIMARY_COLOR_CSS_VAR_NAMES = {
 	text: "--pie-primary-text",
 	border: "--pie-primary-border",
 	weak: "--pie-primary-weak",
+	foreground: "--pie-primary-foreground",
 } as const;
 
 export type PrimaryColorState = keyof typeof PRIMARY_COLOR_CSS_VAR_NAMES;

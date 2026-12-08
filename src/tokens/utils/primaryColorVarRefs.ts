@@ -1,4 +1,4 @@
-import type { ColorScale } from "../colors";
+import type { IntentColorScale } from "../colors";
 import {
 	PRIMARY_COLOR_CSS_VAR_NAMES,
 	PRIMARY_COLOR_STATES,
@@ -13,7 +13,7 @@ import {
  * @param fallback - The default primary scale for the theme's color mode
  */
 export function primaryColorVarRefs(
-	fallback: ColorScale
+	fallback: IntentColorScale
 ): Record<PrimaryColorState, string> {
 	return Object.fromEntries(
 		PRIMARY_COLOR_STATES.map((state) => [

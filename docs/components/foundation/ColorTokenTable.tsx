@@ -5,10 +5,10 @@ import { lightColors, darkColors } from "pine-design-system";
 
 type Mode = "light" | "dark";
 type Intent = "primary" | "secondary" | "success" | "warning" | "danger" | "neutral";
-type State = "surface" | "surfaceHover" | "surfaceActive" | "text" | "border" | "weak";
+type State = "surface" | "surfaceHover" | "surfaceActive" | "text" | "border" | "weak" | "foreground";
 
 const INTENTS: Intent[] = ["primary", "secondary", "success", "warning", "danger", "neutral"];
-const STATES: State[] = ["surface", "surfaceHover", "surfaceActive", "text", "border", "weak"];
+const STATES: State[] = ["surface", "surfaceHover", "surfaceActive", "text", "border", "weak", "foreground"];
 
 const STATE_LABELS: Record<State, string> = {
   surface: "surface",
@@ -17,6 +17,7 @@ const STATE_LABELS: Record<State, string> = {
   text: "text",
   border: "border",
   weak: "weak",
+  foreground: "foreground",
 };
 
 function isLight(hex: string): boolean {

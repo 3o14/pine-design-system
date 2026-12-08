@@ -158,10 +158,10 @@ export const helperText = recipe({
 				color: themeContract.color.surface.textMuted,
 			},
 			error: {
-				color: themeContract.color.danger.surface,
+				color: themeContract.color.danger.foreground,
 			},
 			success: {
-				color: themeContract.color.success.surface,
+				color: themeContract.color.success.foreground,
 			},
 		},
 	},
@@ -379,8 +379,8 @@ export const input = recipe({
 			style: {
 				border: `1px solid ${themeContract.color.surface.outline}`,
 				":focus": {
-					borderColor: themeContract.color.primary.surface,
-					boxShadow: `0 0 0 3px ${themeContract.color.primary.surface}20`,
+					borderColor: themeContract.color.primary.foreground,
+					boxShadow: `0 0 0 3px color-mix(in srgb, ${themeContract.color.primary.surface} 12.5%, transparent)`,
 				},
 				selectors: createGameThemeInputSelectors(themeContract.color.surface.outline),
 			},
@@ -390,8 +390,8 @@ export const input = recipe({
 			style: {
 				border: `1px solid ${themeContract.color.danger.border}`,
 				":focus": {
-					borderColor: themeContract.color.danger.surface,
-					boxShadow: `0 0 0 3px ${themeContract.color.danger.surface}20`,
+					borderColor: themeContract.color.danger.foreground,
+					boxShadow: `0 0 0 3px color-mix(in srgb, ${themeContract.color.danger.surface} 12.5%, transparent)`,
 				},
 				selectors: createGameThemeInputSelectors(themeContract.color.danger.border),
 			},
@@ -401,8 +401,8 @@ export const input = recipe({
 			style: {
 				border: `1px solid ${themeContract.color.success.border}`,
 				":focus": {
-					borderColor: themeContract.color.success.surface,
-					boxShadow: `0 0 0 3px ${themeContract.color.success.surface}20`,
+					borderColor: themeContract.color.success.foreground,
+					boxShadow: `0 0 0 3px color-mix(in srgb, ${themeContract.color.success.surface} 12.5%, transparent)`,
 				},
 				selectors: createGameThemeInputSelectors(themeContract.color.success.border),
 			},
@@ -414,7 +414,7 @@ export const input = recipe({
 				border: "1px solid transparent",
 				borderBottom: `2px solid ${themeContract.color.surface.outline}`,
 				":focus": {
-					borderBottomColor: themeContract.color.primary.surface,
+					borderBottomColor: themeContract.color.primary.foreground,
 					backgroundColor: themeContract.color.surface.background,
 				},
 			},
@@ -425,7 +425,7 @@ export const input = recipe({
 				border: "1px solid transparent",
 				borderBottom: `2px solid ${themeContract.color.danger.border}`,
 				":focus": {
-					borderBottomColor: themeContract.color.danger.surface,
+					borderBottomColor: themeContract.color.danger.foreground,
 					backgroundColor: themeContract.color.surface.background,
 				},
 			},
@@ -436,7 +436,7 @@ export const input = recipe({
 				border: "1px solid transparent",
 				borderBottom: `2px solid ${themeContract.color.success.border}`,
 				":focus": {
-					borderBottomColor: themeContract.color.success.surface,
+					borderBottomColor: themeContract.color.success.foreground,
 					backgroundColor: themeContract.color.surface.background,
 				},
 			},

@@ -6,7 +6,7 @@ import { render, waitFor } from "@testing-library/react";
 import { ThemeProvider } from "./ThemeProvider";
 import { useTheme } from "./useTheme";
 import { generateColorScale, PRIMARY_COLOR_CSS_VAR_NAMES } from "@/tokens/utils";
-import { lightColors } from "@/tokens/colors";
+import { lightColors, crayonLightPrimary } from "@/tokens/colors";
 import { basicDarkTheme, basicLightTheme, gameDarkTheme, gameLightTheme } from "@/tokens/themes";
 
 function mockMatchMedia(initialMatches: boolean) {
@@ -276,6 +276,21 @@ describe("ThemeProvider", () => {
 			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.surface]).toBe(
 				lightColors.palette.primary.surface
 			);
+		});
+
+		it("uses the crayon pastel primary as the default in crayon light", () => {
+			mockMatchMedia(false);
+
+			let captured: ReturnType<typeof useTheme>;
+			render(
+				<ThemeProvider design="crayon" syncWithSystem={false}>
+					<Probe onValue={(ctx) => (captured = ctx)} />
+				</ThemeProvider>
+			);
+
+			const style = captured?.primaryColorStyle as Record<string, string>;
+			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.surface]).toBe(crayonLightPrimary.surface);
+			expect(style[PRIMARY_COLOR_CSS_VAR_NAMES.foreground]).toBe(crayonLightPrimary.foreground);
 		});
 	});
 

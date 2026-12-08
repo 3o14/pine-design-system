@@ -102,7 +102,7 @@ const createTriggerIntentSelectors = (intent: ColorIntent): SelectorMap => {
 	};
 
 	selectors["&:focus-visible"] = {
-		outline: `2px solid ${color.surface}`,
+		outline: `2px solid ${color.foreground}`,
 	};
 
 	// Game theme: pixel-box shadow with intent color
@@ -196,7 +196,7 @@ const triggerBase = style({
 	position: "relative",
 	margin: themeContract.shadow.pixelBoxMargin,
 	":focus-visible": {
-		outline: `2px solid ${themeContract.color.primary.surface}`,
+		outline: `2px solid ${themeContract.color.primary.foreground}`,
 		outlineOffset: "2px",
 	},
 	":disabled": {
@@ -455,17 +455,17 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.primary.surface,
+					color: themeContract.color.primary.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					boxShadow: `inset 0 0 0 2px ${themeContract.color.primary.surface}`,
+					boxShadow: `inset 0 0 0 2px ${themeContract.color.primary.foreground}`,
 				},
 				selectors: {
 					"&[data-selected]": {
 						backgroundColor: themeContract.color.primary.surface,
-						color: "white",
+						color: themeContract.color.primary.text,
 					},
 					"&[data-selected]:hover": {
 						backgroundColor: themeContract.color.primary.surfaceHover,
@@ -478,17 +478,17 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.secondary.surface,
+					color: themeContract.color.secondary.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					boxShadow: `inset 0 0 0 2px ${themeContract.color.secondary.surface}`,
+					boxShadow: `inset 0 0 0 2px ${themeContract.color.secondary.foreground}`,
 				},
 				selectors: {
 					"&[data-selected]": {
 						backgroundColor: themeContract.color.secondary.surface,
-						color: "white",
+						color: themeContract.color.secondary.text,
 					},
 					"&[data-selected]:hover": {
 						backgroundColor: themeContract.color.secondary.surfaceHover,
@@ -501,17 +501,17 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.success.surface,
+					color: themeContract.color.success.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					boxShadow: `inset 0 0 0 2px ${themeContract.color.success.surface}`,
+					boxShadow: `inset 0 0 0 2px ${themeContract.color.success.foreground}`,
 				},
 				selectors: {
 					"&[data-selected]": {
 						backgroundColor: themeContract.color.success.surface,
-						color: "white",
+						color: themeContract.color.success.text,
 					},
 					"&[data-selected]:hover": {
 						backgroundColor: themeContract.color.success.surfaceHover,
@@ -524,17 +524,17 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.warning.surface,
+					color: themeContract.color.warning.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					boxShadow: `inset 0 0 0 2px ${themeContract.color.warning.surface}`,
+					boxShadow: `inset 0 0 0 2px ${themeContract.color.warning.foreground}`,
 				},
 				selectors: {
 					"&[data-selected]": {
 						backgroundColor: themeContract.color.warning.surface,
-						color: "white",
+						color: themeContract.color.warning.text,
 					},
 					"&[data-selected]:hover": {
 						backgroundColor: themeContract.color.warning.surfaceHover,
@@ -547,17 +547,17 @@ export const menuItem = recipe({
 			style: {
 				":hover": {
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					color: themeContract.color.danger.surface,
+					color: themeContract.color.danger.foreground,
 				},
 				":focus-visible": {
 					outline: "none",
 					backgroundColor: themeContract.color.surface.backgroundElevated,
-					boxShadow: `inset 0 0 0 2px ${themeContract.color.danger.surface}`,
+					boxShadow: `inset 0 0 0 2px ${themeContract.color.danger.foreground}`,
 				},
 				selectors: {
 					"&[data-selected]": {
 						backgroundColor: themeContract.color.danger.surface,
-						color: "white",
+						color: themeContract.color.danger.text,
 					},
 					"&[data-selected]:hover": {
 						backgroundColor: themeContract.color.danger.surfaceHover,
@@ -580,7 +580,7 @@ export const menuItem = recipe({
 				selectors: {
 					"&[data-selected]": {
 						backgroundColor: themeContract.color.neutral.surface,
-						color: "white",
+						color: themeContract.color.neutral.text,
 					},
 					"&[data-selected]:hover": {
 						backgroundColor: themeContract.color.neutral.surfaceHover,
