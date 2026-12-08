@@ -42,6 +42,26 @@ describe("Alert", () => {
 			expect(alert.firstElementChild).toBeEmptyDOMElement();
 		});
 
+		it("renders no empty wrappers for empty lists and fragments", () => {
+			render(
+				<Alert icon={false} title={<></>} action={[]}>
+					{[null, ""]}
+				</Alert>,
+			);
+			const alert = screen.getByRole("status");
+			expect(alert.children).toHaveLength(1);
+			expect(alert.firstElementChild).toBeEmptyDOMElement();
+		});
+
+		it("keeps a fragment that has content", () => {
+			render(
+				<Alert icon={false}>
+					<>Saved.</>
+				</Alert>,
+			);
+			expect(screen.getByRole("status")).toHaveTextContent("Saved.");
+		});
+
 		it("renders actions inside the alert", () => {
 			render(
 				<Alert intent="danger" action={<button type="button">Retry</button>}>
