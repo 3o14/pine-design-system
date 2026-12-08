@@ -30,7 +30,7 @@ Raw color scales. Hover over each step to see the hex value.
   headers={["Theme", "Adapter", "Behavior"]}
   rows={[
     ["basic", "—", "Uses Foundation palette directly"],
-    ["game", "`toNeon()`", "Saturation +30%, Lightness boosted (neon effect)"],
+    ["game", "`toNeon()`", "Saturation +30%, Lightness boosted (neon effect). Dark mode uses fixed saturated arcade colors for the solid intents instead, since the boosted 400 steps turn near-white on dark backgrounds"],
     ["crayon", "`toPastel()`", "Saturation ×0.65, Lightness 55% toward white (pastel effect)"],
   ]}
   align={["left", "left", "left"]}
@@ -69,4 +69,4 @@ Each intent has the following state tokens:
 
 The component `intent` prop maps directly to these tokens. You can override the primary palette with `ThemeProvider`'s `primaryColor` prop (hex value). The generated palette keeps the same 4.5:1 guarantee: `text` is white or slate-900, whichever contrasts more, and a mid-tone that reaches 4.5:1 with neither (such as `#8b5cf6`) is darkened or lightened just enough to pass. Hover and active move away from the text color, so they never contrast less than `surface`. `foreground` is the surface, darkened in light mode or lightened in dark mode until it reaches 4.5:1 on the page and on `weak`.
 
-Without `primaryColor`, each design uses its default primary. Crayon light uses a pastel violet (`#a78bfa` with dark text) to match its other intents; basic and game use `#7c3aed`.
+Without `primaryColor`, each design uses its default primary. Crayon light uses a pastel violet (`#a78bfa` with dark text) to match its other intents, and game dark uses a saturated arcade violet (`#9466ff` with dark text) to match its other vivid intents. Otherwise light mode uses `#7c3aed` and dark mode uses `#a78bfa`.
