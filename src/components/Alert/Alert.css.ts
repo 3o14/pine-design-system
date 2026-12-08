@@ -33,6 +33,14 @@ const firstLineHeight = `calc(${themeContract.typography.fontSize.medium} * ${th
 // The alert root carries the theme class itself, so overrides compound onto `&`.
 const gameThemeSelector = themeSelector(gameThemes);
 
+/**
+ * The game frame's inset, at single-class specificity. `themeSelector` compounds the theme
+ * class onto the root (two classes), which would beat a margin passed in `className` and
+ * make spacing differ between designs. `:where()` adds no specificity, so a consumer's
+ * margin still wins in the game theme, as it does in the others.
+ */
+const gameInsetSelector = gameThemes.map((theme) => `&:where(.${theme})`).join(", ");
+
 type AlertStyleVariant = "weak" | "outline" | "solid";
 
 const INTENTS: ColorIntent[] = [
@@ -119,7 +127,7 @@ const rootBase = style({
 		// The pixel frame is drawn PIXEL outside the box, so inset the box by the same
 		// amount. Otherwise the frame is clipped by overflow: hidden parents and touches
 		// alerts stacked with a small gap.
-		[gameThemeSelector]: { margin: PIXEL },
+		[gameInsetSelector]: { margin: PIXEL },
 		// The ::before shell draws the crayon outline, so drop the straight CSS border.
 		[themeSelector(crayonThemes)]: {
 			...createCrayonBaseStyle(),
