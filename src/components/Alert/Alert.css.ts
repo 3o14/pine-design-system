@@ -1,4 +1,4 @@
-import { style, createVar } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
 import { themeContract, type ColorIntent, type SelectorMap } from "@/tokens";
 import {
@@ -18,11 +18,10 @@ import {
 	createPixelFrame,
 	pixelRoundedVars,
 } from "@/tokens/themes/gamePixel.css";
-
-/** Fill of the icon's shape (circle or triangle). */
-const iconShapeColor = createVar();
-/** Color of the glyph drawn on the shape (i, check, !). */
-const iconGlyphColor = createVar();
+import {
+	intentIconGlyphColor as iconGlyphColor,
+	intentIconShapeColor as iconShapeColor,
+} from "../shared/IntentIcon.css";
 
 /**
  * Height of the first text line. The icon and the dismiss button are centered in a box this
@@ -206,36 +205,8 @@ export const icon = style([
 		alignItems: "center",
 		flexShrink: 0,
 		height: firstLineHeight,
-		"@media": {
-			// Forced colors would paint the shape and glyph the same system color.
-			"(forced-colors: active)": {
-				vars: {
-					[iconShapeColor]: "CanvasText",
-					[iconGlyphColor]: "Canvas",
-				},
-			},
-		},
 	},
 ]);
-
-// forced-color-adjust is set on the default icon's parts only, so a custom icon keeps the
-// browser's forced colors instead of its own hard-coded ones.
-const keepIconColors = {
-	"@media": {
-		"(forced-colors: active)": { forcedColorAdjust: "none" },
-	},
-} as const;
-
-export const iconShape = style({
-	fill: iconShapeColor,
-	...keepIconColors,
-});
-
-export const iconGlyph = style({
-	fill: "none",
-	stroke: iconGlyphColor,
-	...keepIconColors,
-});
 
 export const content = style([
 	layer,
