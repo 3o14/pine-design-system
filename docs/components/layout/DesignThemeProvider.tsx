@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
-import { ThemeProvider } from "pine-design-system";
+import { ThemeProvider, ToastProvider } from "pine-design-system";
 
 const DESIGN_STORAGE_KEY = "pine-docs-design";
 
@@ -38,7 +38,8 @@ export function DesignThemeProvider({ children }: { children: ReactNode }) {
         }
       }}
     >
-      {children}
+      {/* One provider for every page, like an app root, so toasts from all demos share one stack. */}
+      <ToastProvider>{children}</ToastProvider>
     </ThemeProvider>
   );
 }

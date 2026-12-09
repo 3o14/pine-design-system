@@ -11,6 +11,8 @@ import switchProps from "../../content/props/switch.json";
 import tabProps from "../../content/props/tab.json";
 import textProps from "../../content/props/text.json";
 import textFieldProps from "../../content/props/text-field.json";
+import toastOptions from "../../content/props/toast-options.json";
+import toastProviderProps from "../../content/props/toast-provider.json";
 import tooltipProps from "../../content/props/tooltip.json";
 import tooltipProviderProps from "../../content/props/tooltip-provider.json";
 
@@ -27,6 +29,8 @@ const PROPS_MAP: Record<string, PropDefinition[]> = {
   tab: tabProps,
   text: textProps,
   "text-field": textFieldProps,
+  "toast-options": toastOptions,
+  "toast-provider": toastProviderProps,
   tooltip: tooltipProps,
   "tooltip-provider": tooltipProviderProps,
 };

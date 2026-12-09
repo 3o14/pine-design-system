@@ -38,6 +38,7 @@ This file ships two ways: live at `https://pine-design-system.vercel.app/llms.tx
 - [Tab](https://pine-design-system.vercel.app/components/tab): Panel navigation for related content
 - [Text](https://pine-design-system.vercel.app/components/text): Typography primitive for all text rendering
 - [TextField](https://pine-design-system.vercel.app/components/text-field): Single-line or multiline text input with label/validation
+- [Toast](https://pine-design-system.vercel.app/components/toast): Brief notification that stacks in a corner, closes on its own, and shows promise progress
 - [Tooltip](https://pine-design-system.vercel.app/components/tooltip): Hover/focus popup for supplementary (non-essential) information
 
 ## Full Reference

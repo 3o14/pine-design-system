@@ -454,6 +454,58 @@ import { TextField } from "pine-design-system";
 
 ---
 
+### Toast
+
+Brief notifications about something the app just did, such as "Changes saved", stacked in a corner of the window. They close on their own (5000 ms by default, paused while hovered or focused), can be swiped away, and are announced to screen readers: `danger` and `warning` with high priority, the other intents with low priority. Use Alert for a message that should stay visible, and Dialog when the user must respond. Add `ToastProvider` once near the app root, inside `ThemeProvider`, and show toasts with `useToast()`. For code outside React, create a manager with `createToastManager()` and pass it to `ToastProvider`'s `toastManager` prop.
+
+```tsx
+import { ThemeProvider, ToastProvider, useToast, Button } from "pine-design-system";
+
+<ThemeProvider design="basic">
+  <ToastProvider position="bottom-right">
+    <App />
+  </ToastProvider>
+</ThemeProvider>
+
+const toast = useToast();
+toast.add({ intent: "success", title: "Changes saved", description: "Your profile is up to date." });
+toast.add({ title: "Conversation archived", action: { label: "Undo", onClick: unarchive } });
+toast.promise(save(), { loading: "Saving", success: "Saved", error: (e) => ({ title: "Couldn't save", description: String(e) }) }).catch(() => {}); // returns the given promise
+const id = toast.add({ title: "Uploading", timeout: 0, action: { label: "Cancel", onClick: cancel } });
+toast.update(id, { title: "Upload failed", intent: "danger", action: null }); // timeout can't change on update
+toast.close(id); // close() with no id closes every toast
+```
+
+`ToastProvider` props:
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `position` | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `"bottom-right"` | Where toasts stack; they swipe away toward the nearest edges. |
+| `limit` | `number` | `3` | Toasts visible at once. Older ones are hidden but their timers keep running; they come back when newer ones close only if they haven't timed out. |
+| `timeout` | `number` | `5000` | Default auto-close delay in ms; `0` keeps toasts open. |
+| `toastManager` | `ToastManager` | — | A manager from `createToastManager()`. Calls made before a provider mounts show once one does; calls made on the server are dropped. |
+| `closeLabel` | `string` | `"Dismiss"` | Accessible name of each close button. A blank value falls back to the default. |
+| `className` | `string` | — | Class for the element that holds the stack, e.g. to clear a fixed header. |
+
+Toast options (`add`; `update` takes the same without `id` and `timeout`):
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `id` | `string` | generated | Returned by `add`; pass to `update` and `close`. Adding an open id updates that toast (keeping its timer) instead of showing a second. |
+| `title` | `ReactNode` | — | Short summary. Announced with `description`; give at least one of the two. |
+| `description` | `ReactNode` | — | Supporting text. |
+| `intent` | `"primary" \| "secondary" \| "success" \| "warning" \| "danger" \| "neutral"` | `"primary"` | Icon (and background on `solid`) and the default priority. |
+| `variant` | `"surface" \| "solid"` | `"surface"` | Page background with a colored icon, or filled with the intent color. |
+| `icon` | `ReactNode` | intent icon | Custom decorative icon (replaces the loading spinner too), or `false` for none. A spinner while a `promise` toast loads. |
+| `action` | `{ label: string; onClick: (event) => void } \| null` | — | Button below the text. The toast closes after `onClick`; `event.preventDefault()` keeps it open. `null` in `update` removes it. |
+| `timeout` | `number` | provider's | Auto-close delay in ms; `0` keeps it open. |
+| `priority` | `"low" \| "high"` | by intent | `high` for danger/warning, `low` otherwise. An explicit value stays when `update` changes the intent. |
+| `onClose` / `onRemove` | `() => void` | — | Called when closing starts / after the exit animation. |
+
+**Do**: keep toasts short, use them for feedback the user can miss without harm, and make anything an action does reachable elsewhere too. **Don't**: put the only way to do something in a toast, use a toast for errors the user must fix in a form (use Alert), or use `solid` for routine messages.
+
+---
+
 ### Tooltip
 
 Contextual hover/focus popup for supplementary, non-essential information. Built on Base UI Tooltip with ARIA wired automatically.
