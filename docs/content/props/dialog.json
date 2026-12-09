@@ -84,7 +84,7 @@
   {
     "name": "closeOnEscape",
     "type": "boolean",
-    "description": "Whether pressing Escape closes the dialog. Default: true.",
+    "description": "Whether pressing Escape closes the dialog. The dialog stays modal either way: focus stays in it and the page behind doesn't scroll. Default: true.",
     "default": "true",
     "required": false
   }
