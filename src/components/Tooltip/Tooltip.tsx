@@ -61,6 +61,15 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	className,
 }, ref) => {
 	const portalThemeProps = usePortalThemeProps();
+	// Base UI types the trigger as a button, but `children` can be any element.
+	const setTriggerRef = React.useCallback(
+		(node: HTMLElement | null) => {
+			// The callback's cleanup is returned, so React 19 runs it on unmount.
+			if (typeof ref === "function") return ref(node);
+			if (ref) ref.current = node;
+		},
+		[ref],
+	);
 
 	return (
 		<BaseTooltip.Root
@@ -69,7 +78,7 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 			onOpenChange={onOpenChange ? (open) => onOpenChange(open) : undefined}
 			disabled={disabled}
 		>
-			<BaseTooltip.Trigger render={children} ref={ref} />
+			<BaseTooltip.Trigger render={children} ref={setTriggerRef} />
 			<BaseTooltip.Portal
 				{...portalThemeProps}
 				className={clsx(portalThemeProps.className, styles.portal)}

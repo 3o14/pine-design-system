@@ -399,7 +399,8 @@ export const createToastManager = (): ToastManager => {
 
 		promise: (promise, { loading, success, error }) => {
 			if (isServer) return promise;
-			// The id is Pine's, so `close()` in the same tick reaches the loading toast.
+			// Added and updated here rather than through Base UI's promise, whose loading toast
+			// takes no id: the id is Pine's, so `close()` in the same tick reaches the toast.
 			const id = generateId();
 			const loadingOptions = toOptions(loading);
 			const loadingData: ToastData = {
@@ -407,34 +408,50 @@ export const createToastManager = (): ToastManager => {
 				variant: loadingOptions.variant ?? DEFAULT_DATA.variant,
 				loading: true,
 			};
-			// The settled toast keeps the loading toast's variant, and starts over for the
-			// rest. Base UI copies fields left out from the loading toast, so the text is
-			// cleared explicitly.
-			const settled = (state: ToastFields, intent: ToastIntent) => ({
-				title: null,
-				description: null,
-				...toBaseOptions(state, { ...loadingData, intent, loading: false }, true),
-				onClose: closing(id, state.onClose),
-				onRemove: removing(id, state.onRemove),
-			});
 			records.set(id, loadingData);
-
 			send(() => {
 				sent.set(id, "open");
-				base
-					.promise(promise, {
-						loading: {
-							...toBaseOptions(loadingOptions, loadingData, true),
-							id,
-							onClose: closing(id, loadingOptions.onClose),
-							onRemove: removing(id, loadingOptions.onRemove),
-						},
-						success: (value) => settled(resolveState(success, value), "success"),
-						error: (reason) => settled(resolveState(error, reason), "danger"),
-					})
-					// The error toast already shows the rejection; the caller handles it on `promise`.
-					.catch(() => {});
+				// A loading toast has no timer; Base UI starts one when the type changes.
+				base.add({
+					...toBaseOptions(loadingOptions, loadingData, true),
+					id,
+					type: "loading",
+					onClose: closing(id, loadingOptions.onClose),
+					onRemove: removing(id, loadingOptions.onRemove),
+				});
 			});
+
+			// The settled toast keeps the loading toast's variant, and starts over for the
+			// rest. Base UI copies fields left out from the loading toast, so the text is
+			// cleared explicitly. An update of a toast already closing is ignored, so a
+			// dismissed loading toast stays closed.
+			const settle = (state: ToastFields, intent: ToastIntent, type: "success" | "error") => {
+				const options = toBaseOptions(state, { ...loadingData, intent, loading: false }, true);
+				if (records.has(id)) records.set(id, options.data);
+				send(() => {
+					if (sent.get(id) === "closing") return;
+					base.update(id, {
+						title: null,
+						description: null,
+						...options,
+						type,
+						// Set even when undefined, so the loading toast's timeout doesn't carry over.
+						timeout: state.timeout,
+						onClose: closing(id, state.onClose),
+						onRemove: removing(id, state.onRemove),
+					});
+				});
+			};
+			promise
+				.then(
+					(value) => settle(resolveState(success, value), "success", "success"),
+					(reason: unknown) => settle(resolveState(error, reason), "danger", "error"),
+				)
+				.catch((failure: unknown) => {
+					// A `success` or `error` callback threw: close the spinner rather than leave it.
+					console.error("[pine-ui-kit] A toast.promise state callback threw.", failure);
+					manager.close(id);
+				});
 			return promise;
 		},
 	};

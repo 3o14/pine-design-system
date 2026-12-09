@@ -367,6 +367,10 @@ describe("Dialog", () => {
 			const cancelButton = screen.getByRole("button", { name: "Cancel" });
 			const confirmButton = screen.getByRole("button", { name: "Confirm" });
 
+			// Base UI moves focus into the dialog after it opens, not synchronously.
+			const dialog = screen.getByRole("dialog");
+			await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+
 			// Tab through dialog elements
 			await user.tab();
 			// One of the buttons should have focus

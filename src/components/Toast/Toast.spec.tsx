@@ -632,6 +632,79 @@ describe("Toast", () => {
 	});
 
 	describe("Promise", () => {
+		it("closes the settled toast after the provider's timeout", async () => {
+			const { toast } = renderProvider({ timeout: 100 });
+			act(() => {
+				void toast().promise(Promise.resolve(), {
+					// The loading toast's timeout doesn't carry over to the settled one.
+					loading: { title: "Saving", timeout: 0 },
+					success: "Saved",
+					error: "Couldn't save",
+				});
+			});
+
+			await screen.findByRole("dialog", { name: "Saved" });
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "Saved" })).toBeNull());
+		});
+
+		it("keeps the settled toast open when its state sets timeout 0", async () => {
+			const { toast } = renderProvider({ timeout: 50 });
+			act(() => {
+				void toast().promise(Promise.resolve(), {
+					loading: "Saving",
+					success: { title: "Saved", timeout: 0 },
+					error: "Couldn't save",
+				});
+			});
+
+			await screen.findByRole("dialog", { name: "Saved" });
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			expect(screen.getByRole("dialog", { name: "Saved" })).toBeInTheDocument();
+		});
+
+		it("keeps a dismissed loading toast closed when the promise settles", async () => {
+			const onRemove = vi.fn();
+			const { toast } = renderProvider();
+			let resolve: () => void = () => {};
+			const pending = new Promise<void>((res) => {
+				resolve = res;
+			});
+			act(() => {
+				void toast().promise(pending, {
+					loading: { title: "Saving", onRemove },
+					success: "Saved",
+					error: "Couldn't save",
+				});
+			});
+			await screen.findByRole("dialog", { name: "Saving" });
+
+			act(() => toast().close());
+			await act(async () => resolve());
+
+			await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1));
+			expect(screen.queryByRole("dialog", { name: "Saved" })).toBeNull();
+		});
+
+		it("closes the loading toast, without an error toast, when the success callback throws", async () => {
+			const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+			const { toast } = renderProvider();
+			act(() => {
+				void toast().promise(Promise.resolve({}), {
+					loading: "Loading profile",
+					success: () => {
+						throw new Error("No profile");
+					},
+					error: "Network error",
+				});
+			});
+			await screen.findByRole("dialog", { name: "Loading profile" });
+
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+			expect(screen.queryByText("Network error")).toBeNull();
+			expect(consoleError).toHaveBeenCalledWith(expect.stringContaining("toast.promise"), expect.any(Error));
+			consoleError.mockRestore();
+		});
+
 		it("shows a custom loading icon in place of the spinner", async () => {
 			const { toast } = renderProvider();
 			act(() => {
