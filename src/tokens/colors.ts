@@ -214,6 +214,22 @@ export const crayonLightPrimary: IntentColorScale = {
 };
 
 /**
+ * Default primary scale for the game dark theme: a saturated arcade violet with dark text, to
+ * match the theme's other vivid solid intents. The shared dark primary (#a78bfa) reads as a
+ * pastel next to them. #9466ff keeps 5.02:1 with the dark text; hover and active mix in white
+ * (18% and 32%), which only raises the contrast.
+ */
+export const gameDarkPrimary: IntentColorScale = {
+	surface: "#9466ff",
+	surfaceHover: "#a782ff",
+	surfaceActive: "#b797ff",
+	text: "#0b1120",
+	border: "#a782ff",
+	weak: getWeakColor("#9466ff", 35, "black"),
+	foreground: "#a782ff",
+};
+
+/**
  * The primary scale a design uses when no custom primary color is set. `ThemeProvider` sets
  * it as the `--pie-primary-*` variables, and the themes use it as their fallback.
  *
@@ -224,6 +240,6 @@ export function getDefaultPrimaryScale(
 	design: "basic" | "game" | "crayon",
 	mode: ColorMode
 ): IntentColorScale {
-	if (mode === "dark") return darkColors.palette.primary;
+	if (mode === "dark") return design === "game" ? gameDarkPrimary : darkColors.palette.primary;
 	return design === "crayon" ? crayonLightPrimary : lightColors.palette.primary;
 }
