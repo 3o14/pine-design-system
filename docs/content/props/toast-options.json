@@ -44,7 +44,7 @@
   {
     "name": "timeout",
     "type": "number",
-    "description": "Milliseconds before the toast closes on its own. 0 keeps it open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. Set when the toast is added; `update` can't change it. Default: the provider's `timeout`.",
+    "description": "Milliseconds before the toast closes on its own. 0 keeps it open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. `update` with a `timeout` restarts the timer; adding an open id again keeps it. Default: the provider's `timeout`.",
     "required": false
   },
   {
