@@ -11,6 +11,13 @@ import {
 	crayonGrainBackgroundImage,
 	crayonTextureBackgroundImage,
 } from "@/tokens/themes/crayonTexture.css";
+import {
+	RING_CELLS,
+	arcCells,
+	arcKeyframes,
+	cellMask,
+	ditherCells,
+} from "./pixelRing";
 
 /** Intent color of the arc, set per variant. */
 const intentColor = createVar();
@@ -27,26 +34,10 @@ const spin = keyframes({
 });
 
 /**
- * Game theme: the square never rotates, so it can't spill out of its box as a diamond.
- * Instead the highlighted edge walks around the square in eight steps.
+ * Game theme: a pixel ring (see pixelRing.ts). The arc never rotates; it moves one ring
+ * cell per frame. One cell is the ring width, which each size already sets.
  */
-const sides = (top: boolean, right: boolean, bottom: boolean, left: boolean) => ({
-	borderTopColor: top ? arcColor : trackColor,
-	borderRightColor: right ? arcColor : trackColor,
-	borderBottomColor: bottom ? arcColor : trackColor,
-	borderLeftColor: left ? arcColor : trackColor,
-});
-
-const chase = keyframes({
-	"0%, 100%": sides(true, false, false, false),
-	"12.5%": sides(true, true, false, false),
-	"25%": sides(false, true, false, false),
-	"37.5%": sides(false, true, true, false),
-	"50%": sides(false, false, true, false),
-	"62.5%": sides(false, false, true, true),
-	"75%": sides(false, false, false, true),
-	"87.5%": sides(true, false, false, true),
-});
+const walkArc = keyframes(arcKeyframes(ringWidth));
 
 /** Reduced motion: no rotation or travel, only a slow fade that still signals activity. */
 const pulse = keyframes({
@@ -87,9 +78,28 @@ const ringBase = style({
 	borderTopColor: arcColor,
 	animation: `${spin} 0.8s linear infinite`,
 	selectors: {
+		// The ring is drawn by two masked layers, so the border and rotation are dropped.
 		[gameThemeSelector]: {
-			borderRadius: 0,
-			animation: `${chase} 0.8s step-end infinite`,
+			position: "relative",
+			borderStyle: "none",
+			animation: "none",
+		},
+		// Track: a dithered ring. Small replaces it with a solid one (see the size variants).
+		[themeSelector(gameThemes, "> &::before", root)]: {
+			content: '""',
+			position: "absolute",
+			inset: 0,
+			backgroundColor: trackColor,
+			...cellMask(ditherCells(), ringWidth),
+		},
+		// Arc: ARC_LENGTH cell layers that the keyframes move around the ring.
+		[themeSelector(gameThemes, "> &::after", root)]: {
+			content: '""',
+			position: "absolute",
+			inset: 0,
+			backgroundColor: arcColor,
+			...cellMask(arcCells(0), ringWidth),
+			animation: `${walkArc} 1s step-end infinite`,
 		},
 		// Crayon theme: a hand-drawn, slightly lopsided ring with the shared bumpy edge.
 		[crayonThemeSelector]: {
@@ -128,9 +138,13 @@ const ringBase = style({
 		"(prefers-reduced-motion: reduce)": {
 			animation: reducedMotionAnimation,
 			selectors: {
-				// Repeat the game selector so it outranks the game chase animation above.
+				// Repeat the game selector so it outranks the game animation reset above.
 				[gameThemeSelector]: {
 					animation: reducedMotionAnimation,
+				},
+				// The arc holds its first frame; the pulse alone signals activity.
+				[themeSelector(gameThemes, "> &::after", root)]: {
+					animation: "none",
 				},
 			},
 		},
@@ -142,7 +156,18 @@ export const ring = recipe({
 
 	variants: {
 		size: {
-			small: { width: "16px", height: "16px", vars: { [ringWidth]: "2px" } },
+			small: {
+				width: "16px",
+				height: "16px",
+				vars: { [ringWidth]: "2px" },
+				selectors: {
+					// At 2px cells the dither reads as noise, so small uses a solid track.
+					[themeSelector(gameThemes, "> &::before", root)]: cellMask(
+						RING_CELLS,
+						ringWidth,
+					),
+				},
+			},
 			medium: { width: "24px", height: "24px", vars: { [ringWidth]: "3px" } },
 			large: { width: "32px", height: "32px", vars: { [ringWidth]: "4px" } },
 		},
