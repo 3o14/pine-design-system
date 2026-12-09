@@ -82,6 +82,17 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
 			value == null || range <= 0
 				? 0
 				: Math.min(100, Math.max(0, ((value - min) / range) * 100));
+		// Whole cells for the game theme. Rounded down so the bar only looks full when the
+		// task is done; the epsilon keeps float error (e.g. 6.999…) from dropping a cell.
+		const filledCells = Math.floor(
+			(percentage / 100) * styles.GAME_CELL_COUNT + 1e-9,
+		);
+		const indicatorStyle = isIndeterminate
+			? undefined
+			: ({
+					width: `${percentage}%`,
+					[styles.gameCellsProperty]: filledCells,
+				} as React.CSSProperties);
 
 		return (
 			<BaseProgress.Root
@@ -114,7 +125,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
 				<BaseProgress.Track className={styles.track({ size })}>
 					<BaseProgress.Indicator
 						className={styles.indicator({ intent })}
-						style={isIndeterminate ? undefined : { width: `${percentage}%` }}
+						style={indicatorStyle}
 					/>
 				</BaseProgress.Track>
 			</BaseProgress.Root>

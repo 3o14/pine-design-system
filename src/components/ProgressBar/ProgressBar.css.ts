@@ -13,6 +13,34 @@ import {
 	createCrayonBeforeStyle,
 	createCrayonAfterStyle,
 } from "@/tokens/themes/crayonTexture.css";
+import { PIXEL } from "@/tokens/themes/gamePixel.css";
+
+/** Number of cells the game theme splits the bar into. Each cell is 10% of the range */
+export const GAME_CELL_COUNT = 10;
+
+/**
+ * Inline custom property that carries the number of filled game cells. ProgressBar sets it
+ * next to the inline width, and the game theme caps the indicator at that many cells.
+ */
+export const gameCellsProperty = "--pie-progress-cells";
+
+/** Gap between game cells. One pixel step, matching the game pixel frame */
+const GAME_CELL_GAP = PIXEL;
+
+/**
+ * Distance from one game cell to the next, for a track `trackWidth` wide. Each cell carries
+ * the gap after it, so the pitch spans the track plus one gap: the last cell's gap then
+ * falls just outside the track, and the cells sit flush with the frame on both ends.
+ */
+const gameCellPitch = (trackWidth: string) =>
+	`((${trackWidth} + ${GAME_CELL_GAP}) / ${GAME_CELL_COUNT})`;
+
+/**
+ * Cuts a continuous bar into cells. Each mask tile is one cell pitch wide and leaves its
+ * last GAME_CELL_GAP transparent, so cells repeat with a gap between them.
+ */
+const gameCellMask = (cellWidth: string) =>
+	`linear-gradient(to right, #000 calc(100% - ${GAME_CELL_GAP}), transparent 0) 0 0 / ${cellWidth} 100% repeat-x`;
 
 export const root = style({
 	display: "flex",
@@ -46,6 +74,18 @@ export const value = style({
 
 const darkTrack = { backgroundColor: themeContract.color.neutral.surfaceActive };
 
+/**
+ * Game theme empty cells. They are painted on ::before, not on the track, because a mask on
+ * the track would also cut away its pixel frame (a box-shadow).
+ */
+const gameEmptyCells = (color: string) => ({
+	content: '""',
+	position: "absolute",
+	inset: 0,
+	backgroundColor: color,
+	mask: gameCellMask(`calc${gameCellPitch("100%")}`),
+}) as const;
+
 const trackBase = style({
 	position: "relative",
 	width: "100%",
@@ -63,7 +103,18 @@ const trackBase = style({
 			borderRadius: 0,
 			boxShadow: themeContract.shadow.pixelBox,
 			margin: themeContract.shadow.pixelBoxMargin,
+			// The cells live on ::before and the indicator, so the track itself stays clear.
+			backgroundColor: "transparent",
+			// Lets the indicator size its cell mask from the track width (cqi).
+			containerType: "inline-size",
 		},
+		// neutral.weak nearly disappears on a white page, which would hide the empty cells.
+		[themeSelector([gameThemes[0]], "> &::before", root)]: gameEmptyCells(
+			themeContract.color.neutral.border,
+		),
+		[themeSelector([gameThemes[1]], "> &::before", root)]: gameEmptyCells(
+			themeContract.color.neutral.surfaceActive,
+		),
 		[themeSelector(crayonThemes, "> &", root)]: {
 			...createCrayonBaseStyle(),
 			overflow: "hidden",
@@ -112,8 +163,31 @@ const indeterminateSlide = keyframes({
 	"100%": { left: "100%" },
 });
 
+/** Cells lit at once in the game indeterminate animation */
+const GAME_INDETERMINATE_CELLS = 3;
+/** Cell pitch measured against the track, for the indicator's offsets and widths */
+const indicatorCellPitch = gameCellPitch("100%");
+
+/**
+ * Game indeterminate: a group of lit cells walks in from the left and out on the right.
+ * Paired with steps(), every frame moves the group by exactly one cell.
+ */
+const gameIndeterminateWalk = keyframes({
+	"0%": { left: `calc(-${GAME_INDETERMINATE_CELLS} * ${indicatorCellPitch})` },
+	"100%": { left: `calc(${GAME_CELL_COUNT} * ${indicatorCellPitch})` },
+});
+/** One frame per cell position, from fully outside on the left to the last cell */
+const gameIndeterminateSteps = GAME_CELL_COUNT + GAME_INDETERMINATE_CELLS;
+
 /** Path from the root, which carries the theme class, to the indicator inside the track. */
 const indicatorPath = `> :where(.${trackBase}) > &`;
+
+/** Reduced motion: a static, half-faded full bar that still reads as "in progress" */
+const reducedMotionIndeterminate = {
+	animation: "none",
+	width: "100%",
+	opacity: 0.5,
+} as const;
 
 const indicatorBase = style({
 	position: "absolute",
@@ -129,6 +203,17 @@ const indicatorBase = style({
 		},
 		[themeSelector(gameThemes, indicatorPath, root)]: {
 			borderRadius: 0,
+			// Cells switch on at once; a growing width would slide through the gaps.
+			transition: "none",
+			// Caps the inline width at the last whole cell, so a partly filled cell never shows.
+			maxWidth: `calc(var(${gameCellsProperty}) * ${indicatorCellPitch})`,
+			// Sized from the track (100cqi), so the cells line up with the empty cells behind.
+			// Percentages in max-width, width and left also resolve against the track.
+			mask: gameCellMask(`calc${gameCellPitch("100cqi")}`),
+		},
+		[themeSelector(gameThemes, `${indicatorPath}[data-indeterminate]`, root)]: {
+			width: `calc(${GAME_INDETERMINATE_CELLS} * ${indicatorCellPitch})`,
+			animation: `${gameIndeterminateWalk} ${gameIndeterminateSteps * 100}ms steps(${gameIndeterminateSteps}, jump-end) infinite`,
 		},
 		[themeSelector(crayonThemes, indicatorPath, root)]: {
 			...createCrayonBaseStyle(),
@@ -141,11 +226,10 @@ const indicatorBase = style({
 	"@media": {
 		"(prefers-reduced-motion: reduce)": {
 			selectors: {
-				"&[data-indeterminate]": {
-					animation: "none",
-					width: "100%",
-					opacity: 0.5,
-				},
+				"&[data-indeterminate]": reducedMotionIndeterminate,
+				// Repeat the game selector so it outranks the game walk animation above.
+				[themeSelector(gameThemes, `${indicatorPath}[data-indeterminate]`, root)]:
+					reducedMotionIndeterminate,
 			},
 		},
 	},
@@ -189,7 +273,14 @@ export const indicator = recipe({
 			},
 			neutral: {
 				backgroundColor: themeContract.color.neutral.surface,
-				selectors: crayonFill("neutral"),
+				selectors: {
+					...crayonFill("neutral"),
+					// neutral.surface is lighter than the empty cells in game light and darker
+					// in game dark, so filled cells would read as empty. Use textMuted, as Spinner does.
+					[themeSelector(gameThemes, indicatorPath, root)]: {
+						backgroundColor: themeContract.color.surface.textMuted,
+					},
+				},
 			},
 		},
 	},
