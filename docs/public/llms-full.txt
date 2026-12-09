@@ -259,7 +259,7 @@ const [open, setOpen] = useState(false);
 | `closeOnOverlayClick` | `boolean` | `true` | Set `false` for confirmation dialogs on irreversible actions, or when the dialog contains a form — prevents accidental dismissal / lost input. |
 | `closeOnEscape` | `boolean` | `true` | The dialog stays modal either way. |
 
-Other HTML attributes (`id`, `aria-*`, `data-*`, handlers) and the ref go to the dialog element.
+Other HTML attributes (`id`, `aria-*`, `data-*`, handlers) and the ref go to the dialog element. `title` names the dialog; with it set, `aria-label` is ignored, so use `aria-label` only for a dialog without a title.
 
 `DialogAction`: `{ label: string; onClick: () => void; variant?: ButtonVariant; intent?: ButtonIntent; disabled?: boolean }`
 

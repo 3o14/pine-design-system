@@ -76,6 +76,14 @@ Always get user confirmation for irreversible actions (delete, reset, etc.). In 
 
 Use `closeOnOverlayClick: false` when the dialog contains a form. This prevents users from accidentally losing their input.
 
+### Attributes and ref
+
+Other HTML attributes, such as `id`, `aria-*`, and `data-*`, go to the dialog element, and so does a `ref`. `title` names the dialog for screen readers; without a `title`, give it an `aria-label`. With a `title`, an `aria-label` is ignored.
+
+### Escape
+
+`closeOnEscape: false` keeps the dialog open when Escape is pressed. The dialog stays modal: focus stays in it and the page behind doesn't scroll.
+
 ## Props
 
 <PropsDoc component="dialog" />
