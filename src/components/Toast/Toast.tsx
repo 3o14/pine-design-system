@@ -118,9 +118,16 @@ interface ToastViewportProps {
 	closeLabel: string;
 	toastManager: ToastManager;
 	className: string | undefined;
+	viewportRef: React.ForwardedRef<HTMLDivElement>;
 }
 
-const ToastViewport = ({ position, closeLabel, toastManager, className }: ToastViewportProps) => {
+const ToastViewport = ({
+	position,
+	closeLabel,
+	toastManager,
+	className,
+	viewportRef,
+}: ToastViewportProps) => {
 	const { toasts } = BaseToast.useToastManager();
 	const portalThemeProps = usePortalThemeProps();
 
@@ -139,7 +146,10 @@ const ToastViewport = ({ position, closeLabel, toastManager, className }: ToastV
 			{...portalThemeProps}
 			className={clsx(portalThemeProps.className, styles.portal)}
 		>
-			<BaseToast.Viewport className={clsx(styles.viewport({ position }), className)}>
+			<BaseToast.Viewport
+				ref={viewportRef}
+				className={clsx(styles.viewport({ position }), className)}
+			>
 				{toasts.map((toast) => (
 					<ToastItem key={toast.id} toast={toast} position={position} closeLabel={closeLabel} />
 				))}
@@ -188,17 +198,22 @@ export interface ToastProviderProps {
  * Use Alert instead for a message about part of the page that should stay visible, and
  * Dialog when the user must respond before they can continue.
  *
- * Toasts are announced to screen readers, and F6 moves focus to them.
+ * Toasts are announced to screen readers, and F6 moves focus to them. The ref and
+ * `className` go to the element that holds the stack.
  */
-export const ToastProvider = ({
-	children,
-	position = "bottom-right",
-	limit = 3,
-	timeout = 5000,
-	toastManager,
-	closeLabel = DEFAULT_CLOSE_LABEL,
-	className,
-}: ToastProviderProps) => {
+export const ToastProvider = React.forwardRef<HTMLDivElement, ToastProviderProps>(
+	(
+		{
+			children,
+			position = "bottom-right",
+			limit = 3,
+			timeout = 5000,
+			toastManager,
+			closeLabel = DEFAULT_CLOSE_LABEL,
+			className,
+		},
+		ref,
+	) => {
 	const resolvedCloseLabel =
 		typeof closeLabel === "string" && closeLabel.trim() ? closeLabel : DEFAULT_CLOSE_LABEL;
 
@@ -208,14 +223,16 @@ export const ToastProvider = ({
 	const isKnownManager = toastManager !== undefined && getManagerHandle(toastManager) !== undefined;
 	const manager = isKnownManager ? toastManager : ownManager;
 	const handle = getManagerHandle(manager);
+	// Identifies this provider's Base UI state, which a StrictMode effect re-run keeps.
+	const [providerToken] = React.useState(() => ({}));
 
 	// Runs after `BaseToast.Provider`, a child, has subscribed to the manager in its own
 	// effect, so the calls queued until now (such as a toast shown on mount) reach it.
 	React.useEffect(() => {
 		if (!handle) return;
-		handle.attach();
-		return handle.detach;
-	}, [handle]);
+		handle.attach(providerToken);
+		return () => handle.detach(providerToken);
+	}, [handle, providerToken]);
 
 	React.useEffect(() => {
 		if (toastManager !== undefined && !isKnownManager) {
@@ -234,8 +251,12 @@ export const ToastProvider = ({
 					closeLabel={resolvedCloseLabel}
 					toastManager={manager}
 					className={className}
+					viewportRef={ref}
 				/>
 			</BaseToast.Provider>
 		</ToastManagerContext.Provider>
 	);
-};
+	},
+);
+
+ToastProvider.displayName = "ToastProvider";

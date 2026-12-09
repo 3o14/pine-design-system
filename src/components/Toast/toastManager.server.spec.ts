@@ -21,7 +21,7 @@ describe("createToastManager on the server", () => {
 		const spies = (["add", "update", "close", "promise"] as const).map((method) =>
 			vi.spyOn(handle.base, method),
 		);
-		handle.attach();
+		handle.attach({});
 		spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
 	});
 });

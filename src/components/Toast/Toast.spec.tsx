@@ -1,4 +1,4 @@
-import { StrictMode, useEffect } from "react";
+import { StrictMode, createRef, useEffect } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -158,6 +158,13 @@ describe("Toast", () => {
 			expect(region()).toHaveClass("below-header");
 		});
 
+		it("forwards the ref to the element that holds the stack", async () => {
+			const ref = createRef<HTMLDivElement>();
+			render(<ToastProvider ref={ref} />);
+
+			await waitFor(() => expect(ref.current).toBe(region()));
+		});
+
 		it("gives the portal the active theme class", async () => {
 			const result: { toast: ToastManager | null } = { toast: null };
 			const Capture = () => {
@@ -305,6 +312,20 @@ describe("Toast", () => {
 			await screen.findByRole("dialog", { name: "Second" });
 
 			act(() => toast().close());
+
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+
+		it("closes a promise toast started in the same tick when close is called without an id", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				void toast().promise(new Promise(() => {}), {
+					loading: "Uploading",
+					success: "Uploaded",
+					error: "Upload failed",
+				});
+				toast().close();
+			});
 
 			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
 		});
@@ -535,6 +556,46 @@ describe("Toast", () => {
 			await new Promise((resolve) => setTimeout(resolve, 50));
 			expect(within(region()).getByText("Saved again")).toBeInTheDocument();
 			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+		});
+
+		it("applies an update to an add that waits for its id's toast to close", async () => {
+			const { toast } = renderProvider({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "sync", title: "Syncing" });
+			});
+			await within(region()).findByText("Syncing");
+
+			act(() => {
+				toast().close("sync");
+				toast().add({ id: "sync", title: "Syncing again", description: "3 files left" });
+				toast().update("sync", { title: "Sync failed", intent: "danger" });
+			});
+
+			await within(region()).findByText("Sync failed");
+			expect(within(region()).queryByText("Syncing again")).toBeNull();
+			expect(within(region()).getByText("3 files left")).toBeInTheDocument();
+			expect(toastWith("Sync failed")).toHaveAttribute("data-intent", "danger");
+		});
+
+		it.each([
+			["the id", (toast: ToastManager) => toast.close("offline")],
+			["no id", (toast: ToastManager) => toast.close()],
+		])("drops an add that waits for its id's toast to close when closed with %s", async (_, close) => {
+			const { toast } = renderProvider({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "offline", title: "You're offline" });
+			});
+			await within(region()).findByText("You're offline");
+
+			act(() => {
+				toast().close("offline");
+				toast().add({ id: "offline", title: "Still offline" });
+				close(toast());
+			});
+
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.queryAllByRole("dialog")).toHaveLength(0);
 		});
 
 		it("generates an id for an empty one, so update and close reach the toast", async () => {
@@ -846,6 +907,136 @@ describe("Toast", () => {
 
 			expect(await screen.findByRole("dialog", { name: "Welcome back" })).toBeInTheDocument();
 			await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+		});
+
+		it("shows one toast for a fixed id added on mount under StrictMode", async () => {
+			const OnMount = () => {
+				const toast = useToast();
+				useEffect(() => {
+					toast.add({ id: "offline", title: "You're offline", timeout: 0 });
+				}, [toast]);
+				return null;
+			};
+			render(
+				<StrictMode>
+					<ToastProvider>
+						<OnMount />
+					</ToastProvider>
+				</StrictMode>,
+			);
+
+			await screen.findByRole("dialog", { name: "You're offline" });
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		});
+
+		it("keeps a fixed-id toast that is closed and added again on mount under StrictMode", async () => {
+			const OnMount = () => {
+				const toast = useToast();
+				useEffect(() => {
+					toast.add({ id: "offline", title: "You're offline", timeout: 0 });
+					return () => toast.close("offline");
+				}, [toast]);
+				return null;
+			};
+			render(
+				<StrictMode>
+					<ToastProvider>
+						<OnMount />
+					</ToastProvider>
+				</StrictMode>,
+			);
+
+			await screen.findByRole("dialog", { name: "You're offline" });
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			expect(screen.getAllByRole("dialog", { name: "You're offline" })).toHaveLength(1);
+		});
+
+		it.each([
+			[
+				"applies an update",
+				(manager: ToastManager) => manager.update("offline", { title: "Still offline" }),
+				1,
+			],
+			["applies a close", (manager: ToastManager) => manager.close("offline"), 0],
+		])(
+			"%s made after a fixed-id add from outside the provider under StrictMode",
+			async (_, followUp, expectedCount) => {
+				const manager = createToastManager();
+				// A sibling's cleanup runs before the provider detaches, unlike a child's.
+				const Notifier = () => {
+					useEffect(() => {
+						manager.add({ id: "offline", title: "You're offline", timeout: 0 });
+						followUp(manager);
+						return () => manager.close("offline");
+					}, []);
+					return null;
+				};
+				render(
+					<StrictMode>
+						<Notifier />
+						<ToastProvider toastManager={manager} />
+					</StrictMode>,
+				);
+
+				await new Promise((resolve) => setTimeout(resolve, 100));
+				expect(screen.queryAllByRole("dialog")).toHaveLength(expectedCount);
+				expect(screen.queryByText("You're offline")).toBeNull();
+				if (expectedCount) expect(screen.getByText("Still offline")).toBeInTheDocument();
+			},
+		);
+
+		it("shows the last add of an id closed and added again from outside the provider under StrictMode", async () => {
+			const manager = createToastManager();
+			const Notifier = () => {
+				useEffect(() => {
+					manager.add({ id: "status", title: "Connecting", timeout: 0 });
+					manager.close("status");
+					manager.add({ id: "status", title: "Offline", timeout: 0 });
+					return () => manager.close("status");
+				}, []);
+				return null;
+			};
+			render(
+				<StrictMode>
+					<Notifier />
+					<ToastProvider toastManager={manager} />
+				</StrictMode>,
+			);
+
+			expect(await screen.findByRole("dialog", { name: "Offline" })).toBeInTheDocument();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		});
+
+		it("shows the last add of an id when it was closed and added again before the provider mounts", async () => {
+			const manager = createToastManager();
+			manager.add({ id: "status", title: "Connecting", timeout: 0 });
+			manager.close("status");
+			manager.update("status", { title: "Reconnecting" });
+			manager.add({ id: "status", title: "Offline", timeout: 0 });
+
+			render(<ToastProvider toastManager={manager} />);
+
+			expect(await screen.findByRole("dialog", { name: "Offline" })).toBeInTheDocument();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		});
+
+		it("shows a fixed-id toast again when the provider remounts", async () => {
+			const manager = createToastManager();
+			const { rerender } = render(<ToastProvider key="a" toastManager={manager} />);
+			act(() => {
+				manager.add({ id: "offline", title: "You're offline", timeout: 0 });
+			});
+			await screen.findByRole("dialog", { name: "You're offline" });
+
+			rerender(<ToastProvider key="b" toastManager={manager} />);
+			act(() => {
+				manager.add({ id: "offline", title: "Still offline", timeout: 0 });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Still offline" })).toBeInTheDocument();
 		});
 
 		it("shows toasts added through a manager before the provider mounts", async () => {

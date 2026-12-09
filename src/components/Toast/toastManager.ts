@@ -196,15 +196,16 @@ type BaseManager = ReturnType<typeof BaseToast.createToastManager>;
 
 interface ManagerHandle {
 	base: BaseManager;
-	/** The toasts the provider renders, for promise toasts and `close()`. */
+	/** The toasts the provider renders, for `close()` and updates of toasts it didn't add. */
 	toasts: { current: readonly ToastObject[] };
-	/** Attaches a provider: runs the calls made before one subscribed, then the rest directly. */
-	attach: () => void;
 	/**
-	 * Detaches a provider. Once the last one is gone, its toasts are too, so their records
-	 * are dropped, and calls are queued again until a provider attaches.
+	 * Attaches a provider: runs the calls made before one subscribed, then the rest directly.
+	 * `token` identifies the provider instance, whose Base UI state outlives a StrictMode
+	 * effect re-run but not a remount.
 	 */
-	detach: () => void;
+	attach: (token: object) => void;
+	/** Detaches a provider. Once the last one is gone, calls are queued until one attaches. */
+	detach: (token: object) => void;
 }
 
 /** Links each manager made by `createToastManager` to its Base UI manager. */
@@ -227,18 +228,28 @@ export const getManagerHandle = (manager: ToastManager): ManagerHandle | undefin
  *
  * The data of each toast added here is kept in `records` as soon as it is added, so an
  * `update` or `close()` in the same tick sees it; the rendered toasts lag a commit behind.
- * The rendered toasts also cover promise toasts, whose ids Base UI generates.
+ *
+ * `sent` tracks which toasts the Base UI provider holds, from the calls as they reach it.
+ * An add is checked against it when it is sent, not when it is made: under StrictMode a
+ * provider detaches and attaches again with its toasts intact, so a mount effect that
+ * adds a fixed id twice updates the toast rather than adding a duplicate.
  *
  * A toast stays in Base UI's list until its exit animation ends. Adding its id again
  * while it closes would update the leaving toast, so that add waits in `pendingAdds`
- * until the toast is removed.
+ * until the toast is removed. `update` and `close` of that id apply to the waiting add.
  */
 export const createToastManager = (): ToastManager => {
 	const base = BaseToast.createToastManager();
 	const toasts: ManagerHandle["toasts"] = { current: [] };
 	const records = new Map<string, ToastData>();
 	const closingIds = new Set<string>();
-	const pendingAdds = new Map<string, () => void>();
+	const sent = new Map<string, "open" | "closing">();
+	/**
+	 * Adds waiting for their id's toast to be removed, with the order of the call that
+	 * made them, so a queued `update` or `close` applies only to an add made before it.
+	 */
+	const pendingAdds = new Map<string, { options: Omit<ToastOptions, "id">; order: number }>();
+	let lastOrder = 0;
 	let queue: Array<() => void> | null = [];
 	const isServer = typeof window === "undefined";
 
@@ -252,6 +263,7 @@ export const createToastManager = (): ToastManager => {
 	/** Marks the toast as closing, then calls the caller's `onClose`. */
 	const closing = (id: string, onClose: (() => void) | undefined) => () => {
 		closingIds.add(id);
+		if (sent.has(id)) sent.set(id, "closing");
 		onClose?.();
 	};
 
@@ -262,10 +274,33 @@ export const createToastManager = (): ToastManager => {
 	const removing = (id: string, onRemove: (() => void) | undefined) => () => {
 		records.delete(id);
 		closingIds.delete(id);
+		sent.delete(id);
 		onRemove?.();
+		// After Base UI has dropped the old toast from its list, which it does by id.
+		queueMicrotask(() => {
+			const pendingAdd = pendingAdds.get(id);
+			pendingAdds.delete(id);
+			if (pendingAdd) manager.add({ id, ...pendingAdd.options });
+		});
+	};
+
+	/** The add waiting for this id's toast to close, if a call made before `order` made it. */
+	const findPendingAdd = (id: string, order: number) => {
 		const pendingAdd = pendingAdds.get(id);
-		pendingAdds.delete(id);
-		pendingAdd?.();
+		return pendingAdd && pendingAdd.order < order ? pendingAdd : undefined;
+	};
+
+	/** Applies an update to an add that waits for its id's toast to close, if there is one. */
+	const updatePendingAdd = (id: string, options: ToastUpdateOptions, order: number) => {
+		const pendingAdd = findPendingAdd(id, order);
+		if (!pendingAdd) return false;
+		const { action, ...fields } = options;
+		pendingAdd.options = {
+			...pendingAdd.options,
+			...withoutUndefined(fields),
+			...(action === undefined ? {} : { action: action ?? undefined }),
+		};
+		return true;
 	};
 
 	const findData = (id: string) => {
@@ -280,13 +315,14 @@ export const createToastManager = (): ToastManager => {
 			// Base UI generates its own id for an empty one, so "" is treated as omitted.
 			const id = givenId || generateId();
 			if (isServer) return id;
+			const order = ++lastOrder;
 			if (!isRenderable(options.title) && !isRenderable(options.description)) {
 				console.warn(
 					"[pine-ui-kit] A toast needs a title or a description, so screen readers can announce it.",
 				);
 			}
-			if (closingIds.has(id)) {
-				pendingAdds.set(id, () => manager.add({ id, ...options }));
+			if (closingIds.has(id) || pendingAdds.has(id)) {
+				pendingAdds.set(id, { options, order });
 				return id;
 			}
 			// An open id is updated rather than shown twice. Its timeout was set when it was added.
@@ -298,39 +334,73 @@ export const createToastManager = (): ToastManager => {
 				manager.update(id, updateOptions);
 				return id;
 			}
-			const baseOptions = toBaseOptions(options, DEFAULT_DATA, true);
+			const baseOptions = {
+				...toBaseOptions(options, DEFAULT_DATA, true),
+				onClose: closing(id, options.onClose),
+				onRemove: removing(id, options.onRemove),
+			};
 			records.set(id, baseOptions.data);
-			send(() =>
-				base.add({
-					...baseOptions,
-					id,
-					onClose: closing(id, options.onClose),
-					onRemove: removing(id, options.onRemove),
-				}),
-			);
+			send(() => {
+				const state = sent.get(id);
+				if (state === "closing") {
+					// An add made after this one may already be waiting; the later one wins.
+					const waiting = pendingAdds.get(id);
+					if (!waiting || waiting.order < order) pendingAdds.set(id, { options, order });
+				} else if (state === "open") {
+					// The provider still holds this toast, such as after a StrictMode re-run.
+					const { timeout, ...updateOptions } = baseOptions;
+					base.update(id, { title: null, description: null, ...updateOptions });
+				} else {
+					sent.set(id, "open");
+					base.add({ ...baseOptions, id });
+				}
+			});
 			return id;
 		},
 
 		update: (id, options) => {
+			if (isServer) return;
+			const order = ++lastOrder;
+			if (updatePendingAdd(id, options, order)) return;
 			const baseOptions = toBaseOptions(options, findData(id), false);
-			const tracked = records.has(id);
-			if (tracked) records.set(id, baseOptions.data);
-			const onClose = tracked && options.onClose ? closing(id, options.onClose) : options.onClose;
-			const onRemove = tracked && options.onRemove ? removing(id, options.onRemove) : options.onRemove;
-			send(() => base.update(id, { ...baseOptions, ...withoutUndefined({ onClose, onRemove }) }));
+			if (records.has(id)) records.set(id, baseOptions.data);
+			// Wrapped, so the toast is still forgotten once it is removed.
+			const onClose = options.onClose && closing(id, options.onClose);
+			const onRemove = options.onRemove && removing(id, options.onRemove);
+			send(() => {
+				// A queued add may have started waiting since this update was made.
+				if (updatePendingAdd(id, options, order)) return;
+				base.update(id, { ...baseOptions, ...withoutUndefined({ onClose, onRemove }) });
+			});
 		},
 
 		close: (id) => {
+			if (isServer) return;
+			const order = ++lastOrder;
+			if (id === undefined) pendingAdds.clear();
+			else pendingAdds.delete(id);
 			const ids =
-				id === undefined ? [...records.keys(), ...toasts.current.map((toast) => toast.id)] : [id];
+				id === undefined
+					? [...records.keys(), ...sent.keys(), ...toasts.current.map((toast) => toast.id)]
+					: [id];
 			new Set(ids).forEach((toastId) => {
 				// Marked now, so an add of this id in the same tick waits for the removal.
 				if (records.has(toastId)) closingIds.add(toastId);
-				send(() => base.close(toastId));
+				send(() => {
+					// A queued add may have started waiting since this close was made.
+					if (findPendingAdd(toastId, order)) pendingAdds.delete(toastId);
+					// A toast already closing isn't closed again, so its onClose runs once.
+					if (sent.get(toastId) === "closing") return;
+					if (sent.has(toastId)) sent.set(toastId, "closing");
+					base.close(toastId);
+				});
 			});
 		},
 
 		promise: (promise, { loading, success, error }) => {
+			if (isServer) return promise;
+			// The id is Pine's, so `close()` in the same tick reaches the loading toast.
+			const id = generateId();
 			const loadingOptions = toOptions(loading);
 			const loadingData: ToastData = {
 				...DEFAULT_DATA,
@@ -344,12 +414,21 @@ export const createToastManager = (): ToastManager => {
 				title: null,
 				description: null,
 				...toBaseOptions(state, { ...loadingData, intent, loading: false }, true),
+				onClose: closing(id, state.onClose),
+				onRemove: removing(id, state.onRemove),
 			});
+			records.set(id, loadingData);
 
 			send(() => {
+				sent.set(id, "open");
 				base
 					.promise(promise, {
-						loading: toBaseOptions(loadingOptions, loadingData, true),
+						loading: {
+							...toBaseOptions(loadingOptions, loadingData, true),
+							id,
+							onClose: closing(id, loadingOptions.onClose),
+							onRemove: removing(id, loadingOptions.onRemove),
+						},
 						success: (value) => settled(resolveState(success, value), "success"),
 						error: (reason) => settled(resolveState(error, reason), "danger"),
 					})
@@ -362,27 +441,35 @@ export const createToastManager = (): ToastManager => {
 
 	// Counted, so one of several providers unmounting doesn't cut off the others.
 	let attached = 0;
+	// The provider that detached last, whose toasts are still held if it attaches again.
+	let detachedToken: object | null = null;
 	handles.set(manager, {
 		base,
 		toasts,
-		attach: () => {
+		attach: (token) => {
 			attached += 1;
 			if (attached > 1) return;
+			if (token !== detachedToken) {
+				// A new provider starts with no toasts. Adds that waited for a toast of the old
+				// one to close are queued for it.
+				sent.clear();
+				const waiting = [...pendingAdds];
+				pendingAdds.clear();
+				waiting.forEach(([id, { options }]) => manager.add({ id, ...options }));
+			}
 			const pending = queue ?? [];
 			queue = null;
 			pending.forEach((call) => call());
 		},
-		detach: () => {
+		detach: (token) => {
 			attached -= 1;
 			if (attached > 0) return;
+			detachedToken = token;
 			queue = [];
+			// Fresh data for adds made while detached; whether the provider still holds a
+			// toast is checked against `sent` when they are sent.
 			records.clear();
 			closingIds.clear();
-			// The closing toasts are gone with the provider, so their waiting adds are queued
-			// for the next one.
-			const waiting = [...pendingAdds.values()];
-			pendingAdds.clear();
-			waiting.forEach((add) => add());
 		},
 	});
 	return manager;
