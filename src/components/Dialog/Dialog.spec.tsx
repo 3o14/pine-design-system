@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "./Dialog";
 import * as styles from "./Dialog.css";
@@ -98,18 +98,38 @@ describe("Dialog", () => {
 					<p>Content</p>
 				</Dialog>
 			);
-			// Dialog has a header with close functionality by default
-			expect(screen.getByRole("dialog")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+		});
+
+		it("names the close button with closeLabel", () => {
+			render(
+				<Dialog open={true} onOpenChange={() => {}} closeLabel="Close settings">
+					<p>Content</p>
+				</Dialog>
+			);
+			expect(screen.getByRole("button", { name: "Close settings" })).toBeInTheDocument();
+		});
+
+		it.each([
+			["blank", "  "],
+			// A JavaScript caller can pass a non-string.
+			["not a string", null as unknown as string],
+		])("falls back to the default close label when closeLabel is %s", (_, closeLabel) => {
+			render(
+				<Dialog open={true} onOpenChange={() => {}} closeLabel={closeLabel}>
+					<p>Content</p>
+				</Dialog>
+			);
+			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 		});
 
 		it("hides close button when showCloseButton is false", () => {
-			const { container } = render(
+			render(
 				<Dialog open={true} onOpenChange={() => {}} showCloseButton={false}>
 					<p>Content</p>
 				</Dialog>
 			);
-			const closeButton = container.querySelector('.Dialog_closeButton__8n7xxog');
-			expect(closeButton).not.toBeInTheDocument();
+			expect(within(screen.getByRole("dialog")).queryAllByRole("button")).toHaveLength(0);
 		});
 
 		it("applies custom className", () => {
@@ -202,14 +222,13 @@ describe("Dialog", () => {
 			const handleOpenChange = vi.fn();
 			const user = userEvent.setup();
 
-			const { container } = render(
+			render(
 				<Dialog open={true} onOpenChange={handleOpenChange}>
 					<p>Content</p>
 				</Dialog>
 			);
 
-			const closeButton = container.querySelector('.Dialog_closeButton__8n7xxog') as HTMLElement;
-			await user.click(closeButton);
+			await user.click(screen.getByRole("button", { name: "Close" }));
 
 			await waitFor(() => {
 				expect(handleOpenChange).toHaveBeenCalledWith(false);
@@ -221,7 +240,7 @@ describe("Dialog", () => {
 			const handleOpenChange = vi.fn();
 			const user = userEvent.setup();
 
-			const { container } = render(
+			render(
 				<Dialog
 					open={true}
 					onOpenChange={handleOpenChange}
@@ -231,8 +250,7 @@ describe("Dialog", () => {
 				</Dialog>
 			);
 
-			const closeButton = container.querySelector('.Dialog_closeButton__8n7xxog') as HTMLElement;
-			await user.click(closeButton);
+			await user.click(screen.getByRole("button", { name: "Close" }));
 
 			await waitFor(() => {
 				expect(handleClose).toHaveBeenCalled();
