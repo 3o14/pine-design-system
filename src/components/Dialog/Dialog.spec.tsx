@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "./Dialog";
 import * as styles from "./Dialog.css";
@@ -103,16 +103,20 @@ describe("Dialog", () => {
 
 		it("names the close button with closeLabel", () => {
 			render(
-				<Dialog open={true} onOpenChange={() => {}} closeLabel="닫기">
+				<Dialog open={true} onOpenChange={() => {}} closeLabel="Close settings">
 					<p>Content</p>
 				</Dialog>
 			);
-			expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Close settings" })).toBeInTheDocument();
 		});
 
-		it("falls back to the default close label when closeLabel is blank", () => {
+		it.each([
+			["blank", "  "],
+			// A JavaScript caller can pass a non-string.
+			["not a string", null as unknown as string],
+		])("falls back to the default close label when closeLabel is %s", (_, closeLabel) => {
 			render(
-				<Dialog open={true} onOpenChange={() => {}} closeLabel="  ">
+				<Dialog open={true} onOpenChange={() => {}} closeLabel={closeLabel}>
 					<p>Content</p>
 				</Dialog>
 			);
@@ -125,8 +129,7 @@ describe("Dialog", () => {
 					<p>Content</p>
 				</Dialog>
 			);
-			expect(screen.getByRole("dialog")).toBeInTheDocument();
-			expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+			expect(within(screen.getByRole("dialog")).queryAllByRole("button")).toHaveLength(0);
 		});
 
 		it("applies custom className", () => {
