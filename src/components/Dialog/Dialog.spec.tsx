@@ -274,21 +274,106 @@ describe("Dialog", () => {
 			});
 		});
 
-		it("remains open when closeOnEscape is false", () => {
+		it("ignores Escape when closeOnEscape is false", async () => {
 			const handleOpenChange = vi.fn();
+			const handleClose = vi.fn();
+			const user = userEvent.setup();
 
 			render(
 				<Dialog
 					open={true}
 					onOpenChange={handleOpenChange}
+					onClose={handleClose}
 					closeOnEscape={false}
 				>
 					<p>Content</p>
 				</Dialog>
 			);
+			const dialog = screen.getByRole("dialog");
+			await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
 
-			// Dialog should be open
+			await user.keyboard("{Escape}");
+
+			expect(handleOpenChange).not.toHaveBeenCalled();
+			expect(handleClose).not.toHaveBeenCalled();
 			expect(screen.getByRole("dialog")).toBeInTheDocument();
+		});
+
+		it("stays modal when closeOnEscape is false", async () => {
+			const user = userEvent.setup();
+
+			render(
+				<>
+					<button>Outside</button>
+					<Dialog
+						open={true}
+						onOpenChange={() => {}}
+						closeOnEscape={false}
+						actions={[{ label: "Confirm", onClick: () => {} }]}
+					>
+						<p>Content</p>
+					</Dialog>
+				</>
+			);
+			const dialog = screen.getByRole("dialog");
+			await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+
+			// The page behind is marked inert or hidden, so it can't take focus or be read.
+			const outside = screen.getByText("Outside");
+			expect(outside.closest("[inert], [aria-hidden='true']")).not.toBeNull();
+			// jsdom's Tab passes through the body between guards, which a browser doesn't, so
+			// focus is checked only against the page behind.
+			for (let i = 0; i < 4; i++) {
+				await user.tab();
+				expect(document.activeElement).not.toBe(outside);
+			}
+			expect(screen.queryByRole("button", { name: "Outside" })).toBeNull();
+		});
+
+		it("still closes with the close button when closeOnEscape is false", async () => {
+			const handleOpenChange = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Dialog open={true} onOpenChange={handleOpenChange} closeOnEscape={false}>
+					<p>Content</p>
+				</Dialog>
+			);
+
+			await user.click(screen.getByRole("button", { name: "Close" }));
+
+			expect(handleOpenChange).toHaveBeenCalledWith(false);
+		});
+	});
+
+	describe("Element", () => {
+		it("passes other HTML attributes to the dialog element", () => {
+			render(
+				<Dialog
+					open={true}
+					onOpenChange={() => {}}
+					id="settings"
+					aria-label="Settings"
+					data-section="account"
+				>
+					<p>Content</p>
+				</Dialog>
+			);
+
+			const dialog = screen.getByRole("dialog", { name: "Settings" });
+			expect(dialog).toHaveAttribute("id", "settings");
+			expect(dialog).toHaveAttribute("data-section", "account");
+		});
+
+		it("forwards the ref to the dialog element", () => {
+			const ref = React.createRef<HTMLDivElement>();
+			render(
+				<Dialog open={true} onOpenChange={() => {}} ref={ref}>
+					<p>Content</p>
+				</Dialog>
+			);
+
+			expect(ref.current).toBe(screen.getByRole("dialog"));
 		});
 	});
 
