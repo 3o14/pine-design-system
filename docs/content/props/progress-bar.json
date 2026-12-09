@@ -50,7 +50,7 @@
   {
     "name": "formatValue",
     "type": "(value: number) => string",
-    "description": "Custom formatter for the displayed value and `aria-valuetext`. Receives the current numeric value. When omitted, base-ui's default percent format is used for the displayed value.",
+    "description": "Custom formatter for the displayed value and `aria-valuetext`. Receives the current numeric value. When omitted, the value is shown as a whole percent rounded down (99.6% reads \"99%\"), so the text never says done before the bar is.",
     "required": false
   }
 ]

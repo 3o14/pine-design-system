@@ -130,6 +130,58 @@ describe("ProgressBar", () => {
 		});
 	});
 
+	describe("Game cells", () => {
+		const filledCells = (props: Partial<React.ComponentProps<typeof ProgressBar>>) => {
+			const { container } = render(<ProgressBar label="Loading" {...props} />);
+			const indicator = container.querySelector(
+				"[class*='indicator']"
+			) as HTMLElement;
+			return indicator.style.getPropertyValue("--pie-progress-cells");
+		};
+
+		it("fills one cell per 10% of the range", () => {
+			expect(filledCells({ value: 72 })).toBe("7");
+		});
+
+		it("rounds down so the bar only looks full at the maximum", () => {
+			expect(filledCells({ value: 99 })).toBe("9");
+			expect(filledCells({ value: 100 })).toBe("10");
+		});
+
+		it("measures cells within a custom range", () => {
+			expect(filledCells({ value: 3, min: 0, max: 3 })).toBe("10");
+			expect(filledCells({ value: 0.7, min: 0, max: 1 })).toBe("7");
+		});
+
+		it("clamps the cell count to the range", () => {
+			expect(filledCells({ value: 150 })).toBe("10");
+			expect(filledCells({ value: -20 })).toBe("0");
+		});
+
+		it("sets no cell count when indeterminate", () => {
+			expect(filledCells({ value: null })).toBe("");
+		});
+	});
+
+	describe("Value text", () => {
+		it("keeps the default text for an indeterminate bar", () => {
+			render(<ProgressBar value={null} label="Upload" />);
+			expect(screen.getByRole("progressbar")).toHaveAttribute(
+				"aria-valuetext",
+				"indeterminate progress",
+			);
+		});
+
+		it("rounds the default value text down, like the cells", () => {
+			render(<ProgressBar value={99.6} showValue label="Upload" />);
+			expect(screen.getByText("99%")).toBeInTheDocument();
+			expect(screen.getByRole("progressbar")).toHaveAttribute(
+				"aria-valuetext",
+				"99%",
+			);
+		});
+	});
+
 	describe("API", () => {
 		it("forwards ref to the root element", () => {
 			const ref = createRef<HTMLDivElement>();

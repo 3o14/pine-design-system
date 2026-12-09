@@ -20,14 +20,14 @@ const meta = {
 	argTypes: {
 		value: {
 			control: { type: "number" },
-			description: "현재 값. null이면 indeterminate(진행률 미상) 상태",
+			description: "Current value. null makes the bar indeterminate (progress unknown)",
 			table: {
 				type: { summary: "number | null" },
 			},
 		},
 		min: {
 			control: { type: "number" },
-			description: "최솟값",
+			description: "Minimum value",
 			table: {
 				type: { summary: "number" },
 				defaultValue: { summary: "0" },
@@ -35,7 +35,7 @@ const meta = {
 		},
 		max: {
 			control: { type: "number" },
-			description: "최댓값",
+			description: "Maximum value",
 			table: {
 				type: { summary: "number" },
 				defaultValue: { summary: "100" },
@@ -44,7 +44,7 @@ const meta = {
 		size: {
 			control: "select",
 			options: ["small", "medium", "large"],
-			description: "바 높이",
+			description: "Height of the bar",
 			table: {
 				type: { summary: "ProgressBarSize" },
 				defaultValue: { summary: "medium" },
@@ -60,7 +60,7 @@ const meta = {
 				"danger",
 				"neutral",
 			],
-			description: "색상 테마",
+			description: "Color intent",
 			table: {
 				type: { summary: "ProgressBarIntent" },
 				defaultValue: { summary: "primary" },
@@ -68,14 +68,14 @@ const meta = {
 		},
 		label: {
 			control: "text",
-			description: "접근성 레이블(필수). 바 위에 텍스트로도 표시됨",
+			description: "Accessible label (required). Also shown as text above the bar",
 			table: {
 				type: { summary: "string" },
 			},
 		},
 		showValue: {
 			control: "boolean",
-			description: "레이블 옆에 값(예: 72%) 표시 여부",
+			description: "Whether to show the value (e.g. 72%) next to the label",
 			table: {
 				type: { summary: "boolean" },
 				defaultValue: { summary: "false" },
@@ -139,6 +139,20 @@ export const Intents: Story = {
 			<ProgressBar intent="warning" value={80} label="Warning" showValue />
 			<ProgressBar intent="danger" value={30} label="Danger" showValue />
 			<ProgressBar intent="neutral" value={50} label="Neutral" showValue />
+		</div>
+	),
+};
+
+// Values: the game theme fills whole cells, one per 10%, rounded down
+export const Values: Story = {
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+			<ProgressBar value={0} label="Not started" showValue />
+			<ProgressBar value={9} label="Just started" showValue />
+			<ProgressBar value={35} label="In progress" showValue />
+			<ProgressBar value={72} label="Uploading" showValue />
+			<ProgressBar value={99} label="Almost done" showValue />
+			<ProgressBar value={100} label="Done" showValue />
 		</div>
 	),
 };
