@@ -163,6 +163,25 @@ describe("ProgressBar", () => {
 		});
 	});
 
+	describe("Value text", () => {
+		it("keeps the default text for an indeterminate bar", () => {
+			render(<ProgressBar value={null} label="Upload" />);
+			expect(screen.getByRole("progressbar")).toHaveAttribute(
+				"aria-valuetext",
+				"indeterminate progress",
+			);
+		});
+
+		it("rounds the default value text down, like the cells", () => {
+			render(<ProgressBar value={99.6} showValue label="Upload" />);
+			expect(screen.getByText("99%")).toBeInTheDocument();
+			expect(screen.getByRole("progressbar")).toHaveAttribute(
+				"aria-valuetext",
+				"99%",
+			);
+		});
+	});
+
 	describe("API", () => {
 		it("forwards ref to the root element", () => {
 			const ref = createRef<HTMLDivElement>();

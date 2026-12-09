@@ -34,11 +34,17 @@ export interface ProgressBarProps
 	showValue?: boolean;
 	/**
 	 * Custom formatter for the displayed value and `aria-valuetext`.
-	 * Receives the current numeric value. When omitted, base-ui's default
-	 * percent format is used for the displayed value.
+	 * Receives the current numeric value. When omitted, the value is shown as a whole
+	 * percent rounded down (99.6% reads "99%"), so the text never says done before the bar is.
 	 */
 	formatValue?: (value: number) => string;
 }
+
+/** Default value text: a whole percent in the user's locale */
+const percentFormat = new Intl.NumberFormat(undefined, {
+	style: "percent",
+	maximumFractionDigits: 0,
+});
 
 /**
  * ProgressBar visualizes the completion status of a task.
@@ -87,6 +93,10 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
 		const filledCells = Math.floor(
 			(percentage / 100) * styles.GAME_CELL_COUNT + 1e-9,
 		);
+		// Rounded down for the same reason as the cells, so the text and the bar agree.
+		const formatCurrent =
+			formatValue ??
+			(() => percentFormat.format(Math.floor(percentage + 1e-9) / 100));
 		const indicatorStyle = isIndeterminate
 			? undefined
 			: ({
@@ -101,10 +111,11 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
 				min={min}
 				max={max}
 				getAriaValueText={
-					formatValue
-						? (_formatted, current) =>
-							current == null ? "" : formatValue(current)
-						: undefined
+					// Without formatValue, keep base-ui's own text for the indeterminate state.
+					isIndeterminate && !formatValue
+						? undefined
+						: (_formatted, current) =>
+							current == null ? "" : formatCurrent(current)
 				}
 				className={clsx(themeClass, styles.root, className)}
 				{...rest}
@@ -115,10 +126,9 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
 					</BaseProgress.Label>
 					{showValue && (
 						<BaseProgress.Value className={styles.value}>
-							{formatValue
-								? (formatted, current) =>
-									current == null ? formatted : formatValue(current)
-								: undefined}
+							{(formatted, current) =>
+								current == null ? formatted : formatCurrent(current)
+							}
 						</BaseProgress.Value>
 					)}
 				</div>
