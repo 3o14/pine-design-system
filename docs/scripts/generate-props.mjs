@@ -42,6 +42,8 @@ const COMPONENTS = [
   ["tab", "Tab/Tab.tsx", "TabProps"],
   ["text", "Text/Text.tsx", "TextProps"],
   ["text-field", "TextField/TextField.tsx", "TextFieldProps"],
+  ["toast-provider", "Toast/Toast.tsx", "ToastProviderProps"],
+  ["toast-options", "Toast/toastManager.ts", "ToastOptions"],
   ["tooltip", "Tooltip/Tooltip.tsx", "TooltipProps"],
   ["tooltip-provider", "Tooltip/Tooltip.tsx", "TooltipProviderProps"],
 ];

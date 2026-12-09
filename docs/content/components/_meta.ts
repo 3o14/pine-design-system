@@ -11,5 +11,6 @@ export default {
   tab: "Tab",
   text: "Text",
   "text-field": "TextField",
+  toast: "Toast",
   tooltip: "Tooltip",
 };

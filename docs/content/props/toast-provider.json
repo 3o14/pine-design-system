@@ -1,0 +1,48 @@
+[
+  {
+    "name": "children",
+    "type": "ReactNode",
+    "description": "The app, or the part of it that shows toasts.",
+    "required": false
+  },
+  {
+    "name": "position",
+    "type": "\"top-left\" | \"top-center\" | \"top-right\" | \"bottom-left\" | \"bottom-center\" | \"bottom-right\"",
+    "description": "Corner or edge of the window where toasts stack. Default: 'bottom-right'.",
+    "default": "\"bottom-right\"",
+    "required": false
+  },
+  {
+    "name": "limit",
+    "type": "number",
+    "description": "How many toasts are visible at once. Older toasts past the limit are hidden, but their timers keep running: they come back when newer ones close only if they haven't timed out. Give a toast that must be seen `timeout: 0`. Default: 3.",
+    "default": "3",
+    "required": false
+  },
+  {
+    "name": "timeout",
+    "type": "number",
+    "description": "Milliseconds before a toast closes on its own, unless it sets its own `timeout`. 0 keeps toasts open until they are dismissed. Default: 5000.",
+    "default": "5000",
+    "required": false
+  },
+  {
+    "name": "toastManager",
+    "type": "ToastManager",
+    "description": "A manager from `createToastManager`, for showing toasts from outside React. Toasts added through it show in this provider, and `useToast` inside returns it. Give each manager to one provider.",
+    "required": false
+  },
+  {
+    "name": "closeLabel",
+    "type": "string",
+    "description": "Accessible name of each toast's close button. A blank value falls back to the default. Default: 'Dismiss'.",
+    "default": "\"Dismiss\"",
+    "required": false
+  },
+  {
+    "name": "className",
+    "type": "string",
+    "description": "Class for the element that holds the stack, for example to move it clear of a fixed header or bottom navigation.",
+    "required": false
+  }
+]

@@ -3,77 +3,15 @@ import clsx from "clsx";
 import * as styles from "./Alert.css";
 import { lightTheme, type ColorIntent } from "@/tokens";
 import { useTheme } from "@/providers";
+import { CloseIcon } from "../shared/CloseIcon";
+import { IntentIcon } from "../shared/IntentIcon";
+import { isRenderable } from "../shared/isRenderable";
 
 export type AlertVariant = "weak" | "outline" | "solid";
 export type AlertIntent = ColorIntent;
 export type AlertRounded = "small" | "medium" | "large";
 
 const DEFAULT_CLOSE_LABEL = "Dismiss";
-
-/**
- * Whether a node renders anything visible. Empty wrappers would add a gap to the layout.
- * `Children.toArray` drops null, undefined, and booleans and flattens arrays, so an empty
- * list (`items.map(...)` over no items) counts as empty. Fragments are checked by their
- * children, since `<></>` renders nothing.
- */
-const isRenderable = (node: React.ReactNode): boolean =>
-	React.Children.toArray(node).some((child) => {
-		if (child === "") return false;
-		if (React.isValidElement<{ children?: React.ReactNode }>(child) && child.type === React.Fragment) {
-			return isRenderable(child.props.children);
-		}
-		return true;
-	});
-
-/**
- * Default icon per intent. Each intent has its own shape (info, check, warning triangle,
- * error), so the meaning doesn't rely on color alone.
- */
-const IntentIcon = ({ intent }: { intent: AlertIntent }) => {
-	const glyphProps = {
-		className: styles.iconGlyph,
-		strokeWidth: 2,
-		strokeLinecap: "round",
-		strokeLinejoin: "round",
-	} as const;
-
-	if (intent === "warning") {
-		return (
-			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-				<path
-					className={styles.iconShape}
-					d="M8.27 2.99a2 2 0 0 1 3.46 0l6.93 12A2 2 0 0 1 16.93 18H3.07a2 2 0 0 1-1.73-3.01z"
-				/>
-				<path {...glyphProps} d="M10 7.5v4M10 14.5h.01" />
-			</svg>
-		);
-	}
-
-	return (
-		<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-			<circle className={styles.iconShape} cx="10" cy="10" r="9" />
-			{intent === "success" ? (
-				<path {...glyphProps} d="M6 10.5l2.5 2.5L14 7.5" />
-			) : intent === "danger" ? (
-				<path {...glyphProps} d="M7 7l6 6M13 7l-6 6" />
-			) : (
-				<path {...glyphProps} d="M10 9v5M10 6h.01" />
-			)}
-		</svg>
-	);
-};
-
-const CloseIcon = () => (
-	<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-		<path
-			d="M12 4L4 12M4 4l8 8"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-		/>
-	</svg>
-);
 
 export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
 	/**

@@ -1,0 +1,68 @@
+[
+  {
+    "name": "id",
+    "type": "string",
+    "description": "Id of the toast, for `update` and `close`. `add` generates one when omitted and returns it either way. Adding an id that is already open updates that toast instead of showing a second one, so a repeated message such as \"You're offline\" shows once. The toast keeps its timer, and the new `onClose` and `onRemove` replace the old ones. An id whose toast is closing shows a new toast once the old one is gone.",
+    "required": false
+  },
+  {
+    "name": "title",
+    "type": "ReactNode",
+    "description": "Short summary, such as \"Changes saved\".",
+    "required": false
+  },
+  {
+    "name": "description",
+    "type": "ReactNode",
+    "description": "Supporting text below the title.",
+    "required": false
+  },
+  {
+    "name": "intent",
+    "type": "\"primary\" | \"secondary\" | \"success\" | \"warning\" | \"danger\" | \"neutral\"",
+    "description": "Semantic color intent, shown by the icon (and the background on the solid variant). 'success' for a completed action, 'warning' for something that needs attention, 'danger' for an error, 'primary' for general information, 'secondary' and 'neutral' for low-emphasis messages. Default: 'primary'.",
+    "required": false
+  },
+  {
+    "name": "variant",
+    "type": "\"surface\" | \"solid\"",
+    "description": "Visual emphasis. 'surface' (page background, colored icon) suits most toasts and keeps a stack calm. 'solid' fills the toast with the intent color; keep it for the rare message that must stand out. Default: 'surface'.",
+    "required": false
+  },
+  {
+    "name": "icon",
+    "type": "ReactNode",
+    "description": "Icon shown before the text. Defaults to an icon that matches `intent` (a spinner while a `promise` toast is loading). Pass your own element to replace it, or `false` to show no icon. Custom icons should be decorative (`aria-hidden`). `update` keeps the current icon when `icon` is left out, and can't switch back to the default.",
+    "required": false
+  },
+  {
+    "name": "action",
+    "type": "ToastAction",
+    "description": "A button below the text, such as \"Undo\". Anything it does must also be reachable elsewhere in the page, since the toast can close before the user gets to it.",
+    "required": false
+  },
+  {
+    "name": "timeout",
+    "type": "number",
+    "description": "Milliseconds before the toast closes on its own. 0 keeps it open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. Set when the toast is added; `update` can't change it. Default: the provider's `timeout`.",
+    "required": false
+  },
+  {
+    "name": "priority",
+    "type": "\"low\" | \"high\"",
+    "description": "How screen readers announce the toast. 'high' interrupts the user, 'low' waits until they are idle. Default: 'high' for 'danger' and 'warning', 'low' for the other intents. Once set, it stays when `update` changes the intent.",
+    "required": false
+  },
+  {
+    "name": "onClose",
+    "type": "() => void",
+    "description": "Called when the toast starts closing, for any reason.",
+    "required": false
+  },
+  {
+    "name": "onRemove",
+    "type": "() => void",
+    "description": "Called after the toast has closed and its exit animation has finished.",
+    "required": false
+  }
+]

@@ -1,0 +1,221 @@
+---
+title: Toast
+description: "Accessible React Toast component for brief notifications. Stacks, swipes away, pauses on hover, shows promise progress, announces to screen readers, and adapts to every theme."
+---
+
+# Toast
+
+Shows a brief message about something the app just did, such as "Changes saved" or "Upload failed", in a corner of the window. Toasts stack, close on their own after a few seconds, and don't interrupt what the user is doing. For a message about part of the page that should stay visible, use [Alert](/components/alert). When the user must respond before they can continue, use [Dialog](/components/dialog).
+
+## Setup
+
+Add `ToastProvider` once near the root of your app, inside `ThemeProvider` so toasts follow its theme. Then show toasts from any component with `useToast()`.
+
+```tsx
+import { ThemeProvider, ToastProvider } from "pine-design-system";
+
+export function App() {
+  return (
+    <ThemeProvider design="basic">
+      <ToastProvider>
+        <Routes />
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
+```
+
+## Preview
+
+<ComponentPreview code={`const toast = useToast();
+
+<Button
+  onClick={() =>
+    toast.add({
+      intent: "success",
+      title: "Changes saved",
+      description: "Your profile is up to date.",
+    })
+  }
+>
+  Save changes
+</Button>`}>
+  <ToastDemo />
+</ComponentPreview>
+
+Hover or focus the stack to spread it out. Swipe a toast toward the edge to dismiss it.
+
+## Examples
+
+### Intent
+
+Sets the icon, and the background on the `solid` variant. Each intent has its own icon shape, so the meaning doesn't rely on color alone. The intent also sets how urgently screen readers announce the toast (see [Accessibility](#accessibility)).
+
+<DocTable
+  headers={["Value", "Default", "Icon", "Description"]}
+  rows={[
+    ["`primary`", "✓", "Info", "General information, such as a new version."],
+    ["`secondary`", "", "Info", "Low-emphasis messages."],
+    ["`success`", "", "Check", "A completed action, such as saved changes."],
+    ["`warning`", "", "Triangle", "Something that needs attention."],
+    ["`danger`", "", "Cross", "An error or a failed action."],
+    ["`neutral`", "", "Info", "Low-emphasis messages, such as a copied link."],
+  ]}
+  align={["left", "center", "left", "left"]}
+/>
+
+<ComponentPreview code={`toast.add({ intent: "success", title: "Changes saved" });
+toast.add({ intent: "warning", title: "Storage almost full" });
+toast.add({ intent: "danger", title: "Couldn't save changes" });`}>
+  <ToastIntentDemo />
+</ComponentPreview>
+
+### Variant
+
+<DocTable
+  headers={["Value", "Default", "Description"]}
+  rows={[
+    ["`surface`", "✓", "Page background with a colored icon. Suits most toasts and keeps a stack calm."],
+    ["`solid`", "", "Filled with the intent color. Keep it for the rare message that must stand out."],
+  ]}
+  align={["left", "center", "left"]}
+/>
+
+<ComponentPreview code={`toast.add({ variant: "solid", intent: "danger", title: "Couldn't save changes" });`}>
+  <ToastVariantDemo />
+</ComponentPreview>
+
+In the game theme the toast gets a pixel frame with a back plate, and in the crayon theme a hand-drawn outline.
+
+### Action
+
+`action` adds a button below the text, such as "Undo". The toast closes after `onClick` runs; call `event.preventDefault()` to keep it open.
+
+<ComponentPreview code={`toast.add({
+  title: "Conversation archived",
+  action: { label: "Undo", onClick: () => unarchive(id) },
+});`}>
+  <ToastActionDemo />
+</ComponentPreview>
+
+A toast can close before the user reaches it, especially with a keyboard or a screen reader. Make anything the action does available somewhere else too, such as an "Archived" folder with a restore button.
+
+### Promise
+
+`promise` shows a loading toast with a spinner, then turns it into a success or error toast when the promise settles. Each state takes a title or full toast options, and `success` and `error` can be functions of the result. It returns the promise you passed in, so a rejection still reaches your code; handle it as you would without the toast.
+
+<ComponentPreview code={`toast
+  .promise(uploadFile(file), {
+    loading: "Uploading",
+    success: (result) => ({ title: "Upload complete", description: \`\${result.name} is ready.\` }),
+    error: (error) => ({ title: "Upload failed", description: error.message }),
+  })
+  .catch(() => {}); // the error toast already tells the user`}>
+  <ToastPromiseDemo />
+</ComponentPreview>
+
+The loading toast stays open until the promise settles. The success toast defaults to the `success` intent and the error toast to `danger`. Both start with their own title, description, icon, and action, and keep the loading toast's `variant`.
+
+### Update and close
+
+`add` returns the toast's id. Pass it to `update` to change an open toast, or to `close` to close it. Fields you leave out of `update` keep their values; `action: null` removes the button. `close()` with no id closes every toast.
+
+Pass your own `id` to `add` for a message that can repeat, such as "You're offline": adding an id that is already open updates that toast instead of showing a second one. The toast keeps its timer, so give a message that must stay `timeout: 0`. If the toast with that id is closing, a new one shows once it is gone.
+
+```tsx
+const id = toast.add({
+  title: "Uploading",
+  timeout: 0,
+  action: { label: "Cancel", onClick: cancelUpload },
+});
+// later
+toast.update(id, { title: "Upload failed", intent: "danger", action: null });
+toast.close(id);
+```
+
+`timeout` is set when the toast is added, and `update` can't change it. For a toast that waits on work and then closes on its own, use `promise`.
+
+### Position
+
+`position` on `ToastProvider` sets the corner or edge where toasts stack. Toasts swipe away toward the nearest edges.
+
+<ComponentPreview code={`<ToastProvider position="top-center">…</ToastProvider>`}>
+  <ToastPositionDemo />
+</ComponentPreview>
+
+### Placement
+
+`className` on `ToastProvider` goes on the element that holds the stack. Use it to move toasts clear of a fixed header or bottom navigation.
+
+```tsx
+<ToastProvider position="bottom-center" className={styles.aboveBottomNav}>…</ToastProvider>
+```
+
+### Timeout and limit
+
+Toasts close after `timeout` milliseconds (5000 by default), set on the provider or per toast. `0` keeps a toast open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. The provider shows `limit` toasts at once (3 by default). Older ones are hidden, but their timers keep running, so they come back when newer ones close only if they haven't timed out. Give a toast the user must see `timeout: 0`.
+
+### Outside React
+
+`createToastManager()` makes a manager you can call from code outside components, such as an API client or a store. Pass it to one provider; it has the same `add`, `update`, `close`, and `promise` methods, and `useToast()` inside that provider returns it. Toasts added while no provider is mounted show once one is. Calls made during server rendering are dropped.
+
+```tsx
+// toast.ts
+import { createToastManager } from "pine-design-system";
+export const toastManager = createToastManager();
+
+// api.ts
+toastManager.add({ intent: "warning", title: "Session expiring" });
+
+// App.tsx
+<ToastProvider toastManager={toastManager}>…</ToastProvider>
+```
+
+## Accessibility
+
+The toasts sit in a region labeled "Notifications". Screen readers announce each toast when it appears, with an urgency that follows `intent`:
+
+<DocTable
+  headers={["Intent", "Priority", "Announcement"]}
+  rows={[
+    ["`danger`, `warning`", "`high`", "Immediately, interrupting what the screen reader is reading."],
+    ["`primary`, `secondary`, `success`, `neutral`", "`low`", "Politely, after the current sentence."],
+  ]}
+  align={["left", "left", "left"]}
+/>
+
+Pass `priority` to override it; it stays when `update` changes the intent. Only `title` and `description` are announced, so put the whole message there, and give every toast at least one of them. A toast without a title is named by its description.
+
+F6 moves focus into the toasts. The close buttons are reachable once focus is in the toasts; name them with `closeLabel` on the provider. The timer pauses while focus is in the toasts, so keyboard users have time to act.
+
+With reduced motion turned on, toasts fade in place instead of sliding.
+
+## Guidelines
+
+### Toast vs Alert vs Dialog
+
+- **Toast**: feedback on something the user just did, which they can miss without harm.
+- **Alert**: a message about the page or a form that should stay visible until it is resolved.
+- **Dialog**: the user must answer before continuing.
+
+Confirm "Changes saved" with a Toast. Show form errors with an Alert. Ask "Delete this project?" with a Dialog.
+
+### Writing
+
+- Keep it short: a title of a few words, and a description only when it adds something.
+- Say what happened, not that something happened. "Couldn't save changes" beats "Error".
+- Don't put the only way to do something in a toast; it can close before the user gets there.
+
+## Props
+
+### ToastProvider
+
+<PropsDoc component="toast-provider" />
+
+### Toast options
+
+Options for `add`.
+
+<PropsDoc component="toast-options" />
+
+`action` takes `{ label: string; onClick: (event) => void }`, or `null` in `update` to remove it. `update` takes every option except `id` and `timeout`.
