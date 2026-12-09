@@ -68,6 +68,13 @@
     "required": false
   },
   {
+    "name": "closeLabel",
+    "type": "string",
+    "description": "Accessible name of the close button, which shows only an icon. A blank value falls back to the default. Default: 'Close'.",
+    "default": "\"Close\"",
+    "required": false
+  },
+  {
     "name": "closeOnOverlayClick",
     "type": "boolean",
     "description": "Whether clicking the overlay closes the dialog. Set to `false` for confirmation dialogs on irreversible actions, or when the dialog contains a form, to prevent users from accidentally losing their input or bypassing a decision. Default: true.",

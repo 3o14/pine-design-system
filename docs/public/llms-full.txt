@@ -255,6 +255,7 @@ const [open, setOpen] = useState(false);
 | `actions` | `DialogAction[]` | — | Footer action buttons; takes precedence over `footer` if both are set. |
 | `footer` | `ReactNode` | — | Custom footer, used instead of `actions`. |
 | `showCloseButton` | `boolean` | `true` | |
+| `closeLabel` | `string` | `"Close"` | Accessible name of the icon-only close button. Blank falls back to the default. |
 | `closeOnOverlayClick` | `boolean` | `true` | Set `false` for confirmation dialogs on irreversible actions, or when the dialog contains a form — prevents accidental dismissal / lost input. |
 | `closeOnEscape` | `boolean` | `true` | |
 
