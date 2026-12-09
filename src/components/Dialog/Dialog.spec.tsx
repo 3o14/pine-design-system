@@ -318,10 +318,14 @@ describe("Dialog", () => {
 			const dialog = screen.getByRole("dialog");
 			await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
 
-			// Focus stays in the dialog, and the page behind is hidden from screen readers.
+			// The page behind is marked inert or hidden, so it can't take focus or be read.
+			const outside = screen.getByText("Outside");
+			expect(outside.closest("[inert], [aria-hidden='true']")).not.toBeNull();
+			// jsdom's Tab passes through the body between guards, which a browser doesn't, so
+			// focus is checked only against the page behind.
 			for (let i = 0; i < 4; i++) {
 				await user.tab();
-				expect(document.activeElement).not.toBe(screen.getByText("Outside"));
+				expect(document.activeElement).not.toBe(outside);
 			}
 			expect(screen.queryByRole("button", { name: "Outside" })).toBeNull();
 		});

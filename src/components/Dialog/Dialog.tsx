@@ -28,9 +28,11 @@ export interface DialogAction {
 
 /**
  * Other HTML attributes, such as `id`, `aria-*`, and `data-*`, go to the dialog element. Its
- * `title` attribute is replaced by the dialog title.
+ * `title` attribute is replaced by the dialog title, which also names the dialog: with `title`
+ * set, `aria-label` is ignored. `dangerouslySetInnerHTML` isn't accepted; the body is `children`.
  */
-export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+export interface DialogProps
+	extends Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "dangerouslySetInnerHTML"> {
 	/** Whether the dialog is open. Required — Dialog is always controlled. */
 	open: boolean;
 	/** Callback fired when the open state changes (e.g. overlay click, Escape, close button). */
