@@ -430,6 +430,20 @@ describe("Toast", () => {
 	});
 
 	describe("Update", () => {
+		it("restarts the timer with a timeout given to update", async () => {
+			const { toast } = renderProvider();
+			let id = "";
+			act(() => {
+				id = toast().add({ title: "Uploading", timeout: 0 });
+			});
+			await screen.findByRole("dialog", { name: "Uploading" });
+
+			act(() => toast().update(id, { title: "Uploaded", timeout: 100 }));
+
+			await screen.findByRole("dialog", { name: "Uploaded" });
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "Uploaded" })).toBeNull());
+		});
+
 		it("changes the given fields and keeps the others", async () => {
 			const { toast } = renderProvider();
 			let id = "";
@@ -632,6 +646,73 @@ describe("Toast", () => {
 	});
 
 	describe("Promise", () => {
+		it("lets update and close reach the loading toast through the given id", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				void toast().promise(new Promise(() => {}), {
+					id: "upload",
+					loading: "Uploading",
+					success: "Uploaded",
+					error: "Upload failed",
+				});
+				toast().update("upload", { title: "Uploading 2 of 3" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Uploading 2 of 3" })).toBeInTheDocument();
+			act(() => toast().close("upload"));
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+
+		it("turns an open toast with the given id into the loading toast", async () => {
+			const { toast } = renderProvider();
+			let resolve: () => void = () => {};
+			const pending = new Promise<void>((res) => {
+				resolve = res;
+			});
+			act(() => {
+				toast().add({ id: "sync", title: "Ready to sync", intent: "warning", timeout: 0 });
+			});
+			await within(region()).findByText("Ready to sync");
+
+			act(() => {
+				void toast().promise(pending, {
+					id: "sync",
+					loading: "Syncing",
+					success: "Synced",
+					error: "Sync failed",
+				});
+			});
+
+			const loadingToast = await screen.findByRole("dialog", { name: "Syncing" });
+			expect(loadingToast).toHaveAttribute("data-intent", "primary");
+			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+			await act(async () => resolve());
+			expect(await screen.findByRole("dialog", { name: "Synced" })).toBeInTheDocument();
+			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+		});
+
+		it("shows a promise toast after the closing toast with its id is gone", async () => {
+			const { toast } = renderProvider({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "sync", title: "Ready to sync" });
+			});
+			await screen.findByRole("dialog", { name: "Ready to sync" });
+
+			act(() => {
+				toast().close("sync");
+				void toast().promise(Promise.resolve(), {
+					id: "sync",
+					loading: "Syncing",
+					success: "Synced",
+					error: "Sync failed",
+				});
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Synced" })).toBeInTheDocument();
+			await waitFor(() => expect(screen.queryByText("Ready to sync")).toBeNull());
+			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+		});
+
 		it("closes the settled toast after the provider's timeout", async () => {
 			const { toast } = renderProvider({ timeout: 100 });
 			act(() => {

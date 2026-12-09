@@ -58,8 +58,8 @@ export interface ToastOptions {
 	/**
 	 * Milliseconds before the toast closes on its own. 0 keeps it open until it is
 	 * dismissed. The timer pauses while the pointer is over the toasts or focus is in them.
-	 * Set when the toast is added; `update` can't change it. Default: the provider's
-	 * `timeout`.
+	 * `update` with a `timeout` restarts the timer; adding an open id again keeps it.
+	 * Default: the provider's `timeout`.
 	 */
 	timeout?: number;
 	/**
@@ -75,10 +75,10 @@ export interface ToastOptions {
 }
 
 /**
- * Options for `update`. The timeout is set when the toast is added, so it isn't here.
- * `action: null` removes the button.
+ * Options for `update`. `action: null` removes the button, and `timeout` restarts the timer
+ * with the new value.
  */
-export type ToastUpdateOptions = Omit<ToastOptions, "id" | "timeout" | "action"> & {
+export type ToastUpdateOptions = Omit<ToastOptions, "id" | "action"> & {
 	action?: ToastAction | null;
 };
 
@@ -89,6 +89,11 @@ type ToastFields = Omit<ToastOptions, "id" | "action"> & { action?: ToastAction 
 type ToastPromiseState = string | Omit<ToastOptions, "id">;
 
 export interface ToastPromiseOptions<Value> {
+	/**
+	 * Id of the toast, for `update` and `close` while the promise is pending. Generated when
+	 * omitted. An id that is already open turns that toast into the loading toast.
+	 */
+	id?: string;
 	/** Shown while the promise is pending, with a spinner and no timeout. */
 	loading: ToastPromiseState;
 	/**
@@ -249,7 +254,10 @@ export const createToastManager = (): ToastManager => {
 	 * Adds waiting for their id's toast to be removed, with the order of the call that
 	 * made them, so a queued `update` or `close` applies only to an add made before it.
 	 */
-	const pendingAdds = new Map<string, { options: Omit<ToastOptions, "id">; order: number }>();
+	const pendingAdds = new Map<
+		string,
+		{ options: Omit<ToastOptions, "id">; order: number; loading: boolean }
+	>();
 	let lastOrder = 0;
 	let queue: Array<() => void> | null = [];
 	const isServer = typeof window === "undefined";
@@ -281,7 +289,7 @@ export const createToastManager = (): ToastManager => {
 		queueMicrotask(() => {
 			const pendingAdd = pendingAdds.get(id);
 			pendingAdds.delete(id);
-			if (pendingAdd) manager.add({ id, ...pendingAdd.options });
+			if (pendingAdd) addToast({ id, ...pendingAdd.options }, pendingAdd.loading);
 		});
 	};
 
@@ -311,53 +319,61 @@ export const createToastManager = (): ToastManager => {
 		return toast ? getToastData(toast) : DEFAULT_DATA;
 	};
 
-	const manager: ToastManager = {
-		add: ({ id: givenId, ...options }) => {
-			// Base UI generates its own id for an empty one, so "" is treated as omitted.
-			const id = givenId || generateId();
-			if (isServer) return id;
-			const order = ++lastOrder;
-			if (!isRenderable(options.title) && !isRenderable(options.description)) {
-				console.warn(
-					"[pine-ui-kit] A toast needs a title or a description, so screen readers can announce it.",
-				);
-			}
-			if (closingIds.has(id) || pendingAdds.has(id)) {
-				pendingAdds.set(id, { options, order });
-				return id;
-			}
-			// An open id is updated rather than shown twice. Its timeout was set when it was added.
-			const isOpen =
-				records.has(id) ||
-				toasts.current.some((toast) => toast.id === id && toast.transitionStatus !== "ending");
-			if (isOpen) {
-				const { timeout, ...updateOptions } = options;
-				manager.update(id, updateOptions);
-				return id;
-			}
-			const baseOptions = {
-				...toBaseOptions(options, DEFAULT_DATA, true),
-				onClose: closing(id, options.onClose),
-				onRemove: removing(id, options.onRemove),
-			};
-			records.set(id, baseOptions.data);
-			send(() => {
-				const state = sent.get(id);
-				if (state === "closing") {
-					// An add made after this one may already be waiting; the later one wins.
-					const waiting = pendingAdds.get(id);
-					if (!waiting || waiting.order < order) pendingAdds.set(id, { options, order });
-				} else if (state === "open") {
-					// The provider still holds this toast, such as after a StrictMode re-run.
-					const { timeout, ...updateOptions } = baseOptions;
-					base.update(id, { title: null, description: null, ...updateOptions });
-				} else {
-					sent.set(id, "open");
-					base.add({ ...baseOptions, id });
-				}
-			});
+	/**
+	 * Shows a toast, or a promise's loading toast when `loading` is set: that one has a spinner
+	 * and no timer, and replaces an open toast with the same id rather than merging into it.
+	 */
+	const addToast = ({ id: givenId, ...options }: ToastOptions, loading: boolean): string => {
+		// Base UI generates its own id for an empty one, so "" is treated as omitted.
+		const id = givenId || generateId();
+		if (isServer) return id;
+		const order = ++lastOrder;
+		if (!isRenderable(options.title) && !isRenderable(options.description)) {
+			console.warn(
+				"[pine-ui-kit] A toast needs a title or a description, so screen readers can announce it.",
+			);
+		}
+		if (closingIds.has(id) || pendingAdds.has(id)) {
+			pendingAdds.set(id, { options, order, loading });
 			return id;
-		},
+		}
+		const baseOptions = {
+			...toBaseOptions(options, { ...DEFAULT_DATA, loading }, true),
+			...(loading && { type: "loading" as const }),
+			onClose: closing(id, options.onClose),
+			onRemove: removing(id, options.onRemove),
+		};
+		// An open id is updated rather than shown twice. Its timeout was set when it was added.
+		const isOpen =
+			records.has(id) ||
+			toasts.current.some((toast) => toast.id === id && toast.transitionStatus !== "ending");
+		if (isOpen && !loading) {
+			const { timeout, ...updateOptions } = options;
+			manager.update(id, updateOptions);
+			return id;
+		}
+		records.set(id, baseOptions.data);
+		send(() => {
+			const state = sent.get(id);
+			if (state === "closing") {
+				// An add made after this one may already be waiting; the later one wins.
+				const waiting = pendingAdds.get(id);
+				if (!waiting || waiting.order < order) pendingAdds.set(id, { options, order, loading });
+			} else if (state === "open") {
+				// The provider still holds this toast, such as after a StrictMode re-run, or a
+				// promise took over its id. A loading toast drops the timer; others keep it.
+				const { timeout, ...updateOptions } = baseOptions;
+				base.update(id, { title: null, description: null, ...updateOptions });
+			} else {
+				sent.set(id, "open");
+				base.add({ ...baseOptions, id });
+			}
+		});
+		return id;
+	};
+
+	const manager: ToastManager = {
+		add: (options) => addToast(options, false),
 
 		update: (id, options) => {
 			if (isServer) return;
@@ -398,35 +414,35 @@ export const createToastManager = (): ToastManager => {
 			});
 		},
 
-		promise: (promise, { loading, success, error }) => {
+		promise: (promise, { id: givenId, loading, success, error }) => {
 			if (isServer) return promise;
 			// Added and updated here rather than through Base UI's promise, whose loading toast
-			// takes no id: the id is Pine's, so `close()` in the same tick reaches the toast.
-			const id = generateId();
+			// takes no id: the id is Pine's, so `update` and `close()` reach the toast at once.
 			const loadingOptions = toOptions(loading);
 			const loadingData: ToastData = {
 				...DEFAULT_DATA,
 				variant: loadingOptions.variant ?? DEFAULT_DATA.variant,
 				loading: true,
 			};
-			records.set(id, loadingData);
-			send(() => {
-				sent.set(id, "open");
-				// A loading toast has no timer; Base UI starts one when the type changes.
-				base.add({
-					...toBaseOptions(loadingOptions, loadingData, true),
-					id,
-					type: "loading",
-					onClose: closing(id, loadingOptions.onClose),
-					onRemove: removing(id, loadingOptions.onRemove),
-				});
-			});
+			const id = addToast({ ...loadingOptions, id: givenId }, true);
 
 			// The settled toast keeps the loading toast's variant, and starts over for the
 			// rest. Base UI copies fields left out from the loading toast, so the text is
 			// cleared explicitly. An update of a toast already closing is ignored, so a
 			// dismissed loading toast stays closed.
 			const settle = (state: ToastFields, intent: ToastIntent, type: "success" | "error") => {
+				// A loading toast still waiting for its id's old toast to close is shown settled.
+				const pendingAdd = pendingAdds.get(id);
+				if (pendingAdd?.loading) {
+					pendingAdd.options = {
+						variant: loadingData.variant,
+						intent,
+						...state,
+						action: state.action ?? undefined,
+					};
+					pendingAdd.loading = false;
+					return;
+				}
 				const options = toBaseOptions(state, { ...loadingData, intent, loading: false }, true);
 				if (records.has(id)) records.set(id, options.data);
 				send(() => {
@@ -485,7 +501,7 @@ export const createToastManager = (): ToastManager => {
 				sent.clear();
 				const waiting = [...pendingAdds];
 				pendingAdds.clear();
-				waiting.forEach(([id, { options }]) => manager.add({ id, ...options }));
+				waiting.forEach(([id, { options, loading }]) => addToast({ id, ...options }, loading));
 			}
 			const pending = queue ?? [];
 			queue = null;
