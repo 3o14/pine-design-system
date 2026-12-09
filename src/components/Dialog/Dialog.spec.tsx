@@ -98,18 +98,35 @@ describe("Dialog", () => {
 					<p>Content</p>
 				</Dialog>
 			);
-			// Dialog has a header with close functionality by default
-			expect(screen.getByRole("dialog")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+		});
+
+		it("names the close button with closeLabel", () => {
+			render(
+				<Dialog open={true} onOpenChange={() => {}} closeLabel="닫기">
+					<p>Content</p>
+				</Dialog>
+			);
+			expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
+		});
+
+		it("falls back to the default close label when closeLabel is blank", () => {
+			render(
+				<Dialog open={true} onOpenChange={() => {}} closeLabel="  ">
+					<p>Content</p>
+				</Dialog>
+			);
+			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 		});
 
 		it("hides close button when showCloseButton is false", () => {
-			const { container } = render(
+			render(
 				<Dialog open={true} onOpenChange={() => {}} showCloseButton={false}>
 					<p>Content</p>
 				</Dialog>
 			);
-			const closeButton = container.querySelector('.Dialog_closeButton__8n7xxog');
-			expect(closeButton).not.toBeInTheDocument();
+			expect(screen.getByRole("dialog")).toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
 		});
 
 		it("applies custom className", () => {
@@ -202,14 +219,13 @@ describe("Dialog", () => {
 			const handleOpenChange = vi.fn();
 			const user = userEvent.setup();
 
-			const { container } = render(
+			render(
 				<Dialog open={true} onOpenChange={handleOpenChange}>
 					<p>Content</p>
 				</Dialog>
 			);
 
-			const closeButton = container.querySelector('.Dialog_closeButton__8n7xxog') as HTMLElement;
-			await user.click(closeButton);
+			await user.click(screen.getByRole("button", { name: "Close" }));
 
 			await waitFor(() => {
 				expect(handleOpenChange).toHaveBeenCalledWith(false);
@@ -221,7 +237,7 @@ describe("Dialog", () => {
 			const handleOpenChange = vi.fn();
 			const user = userEvent.setup();
 
-			const { container } = render(
+			render(
 				<Dialog
 					open={true}
 					onOpenChange={handleOpenChange}
@@ -231,8 +247,7 @@ describe("Dialog", () => {
 				</Dialog>
 			);
 
-			const closeButton = container.querySelector('.Dialog_closeButton__8n7xxog') as HTMLElement;
-			await user.click(closeButton);
+			await user.click(screen.getByRole("button", { name: "Close" }));
 
 			await waitFor(() => {
 				expect(handleClose).toHaveBeenCalled();

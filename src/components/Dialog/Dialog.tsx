@@ -5,6 +5,8 @@ import { usePortalThemeProps } from "@/providers/usePortalThemeProps";
 import { Button } from "../Button";
 import type { ButtonVariant, ButtonIntent } from "../Button";
 
+const DEFAULT_CLOSE_LABEL = "Close";
+
 export type DialogSize = "small" | "medium" | "large" | "xlarge" | "full";
 export type DialogRounded = "small" | "medium" | "large";
 
@@ -54,6 +56,11 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, "ti
 	/** Whether to show the close (X) button in the header. Default: true. */
 	showCloseButton?: boolean;
 	/**
+	 * Accessible name of the close button, which shows only an icon. A blank value falls back
+	 * to the default. Default: 'Close'.
+	 */
+	closeLabel?: string;
+	/**
 	 * Whether clicking the overlay closes the dialog. Set to `false` for confirmation dialogs on
 	 * irreversible actions, or when the dialog contains a form, to prevent users from accidentally
 	 * losing their input or bypassing a decision. Default: true.
@@ -78,11 +85,14 @@ export const Dialog = ({
 	actions,
 	footer,
 	showCloseButton = true,
+	closeLabel = DEFAULT_CLOSE_LABEL,
 	closeOnOverlayClick = true,
 	closeOnEscape = true,
 	className,
 }: DialogProps) => {
 	const portalThemeProps = usePortalThemeProps();
+	const resolvedCloseLabel =
+		typeof closeLabel === "string" && closeLabel.trim() ? closeLabel : DEFAULT_CLOSE_LABEL;
 	const handleOpenChange = (newOpen: boolean) => {
 		onOpenChange?.(newOpen);
 		if (!newOpen) {
@@ -125,7 +135,7 @@ export const Dialog = ({
 								)}
 							</div>
 							{showCloseButton && (
-								<BaseDialog.Close className={styles.closeButton}>
+								<BaseDialog.Close className={styles.closeButton} aria-label={resolvedCloseLabel}>
 									<svg
 										width="20"
 										height="20"
