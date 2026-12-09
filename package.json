@@ -72,7 +72,7 @@
 		"pr": "./scripts/create-pr.sh"
 	},
 	"dependencies": {
-		"@base-ui/react": "^1.0.0",
+		"@base-ui/react": "^1.9.0",
 		"clsx": "^2.1.1"
 	},
 	"peerDependencies": {

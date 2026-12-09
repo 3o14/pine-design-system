@@ -144,15 +144,23 @@ describe("Checkbox", () => {
 			expect(checkboxElement).toHaveAttribute("aria-checked", "true");
 		});
 
-		it("toggles with Enter key", async () => {
+		// Like a native checkbox, Enter submits the form instead of toggling; Space toggles.
+		it("submits the form with Enter key instead of toggling", async () => {
 			const user = userEvent.setup();
-			render(<Checkbox defaultChecked={false} />);
+			const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+			render(
+				<form onSubmit={onSubmit}>
+					<Checkbox defaultChecked={false} />
+					<button type="submit">Save</button>
+				</form>,
+			);
 			const checkboxElement = screen.getByRole("checkbox");
 
 			checkboxElement.focus();
 			await user.keyboard("{Enter}");
 
-			expect(checkboxElement).toHaveAttribute("aria-checked", "true");
+			expect(checkboxElement).toHaveAttribute("aria-checked", "false");
+			expect(onSubmit).toHaveBeenCalledTimes(1);
 		});
 	});
 

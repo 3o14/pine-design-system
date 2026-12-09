@@ -114,7 +114,7 @@ A toast can close before the user reaches it, especially with a keyboard or a sc
   <ToastPromiseDemo />
 </ComponentPreview>
 
-The loading toast stays open until the promise settles. The success toast defaults to the `success` intent and the error toast to `danger`. Both start with their own title, description, icon, and action, and keep the loading toast's `variant`.
+The loading toast stays open until the promise settles. The success toast defaults to the `success` intent and the error toast to `danger`. Both start with their own title, description, icon, and action, and keep the loading toast's `variant`. Each closes after its own `timeout`, or the provider's; the loading state's doesn't carry over. If a `success` or `error` function throws, the loading toast closes and the error is logged.
 
 ### Update and close
 
