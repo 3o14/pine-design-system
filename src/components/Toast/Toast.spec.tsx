@@ -1,0 +1,893 @@
+import { StrictMode, useEffect } from "react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ToastProvider, type ToastProviderProps } from "./Toast";
+import { createToastManager, useToast, type ToastManager } from "./toastManager";
+import { ThemeProvider } from "@/providers";
+import { gameLightTheme } from "@/tokens/themes";
+
+/** Renders a provider and returns the manager that `useToast` gives its children. */
+const renderProvider = (props: Omit<ToastProviderProps, "children"> = {}) => {
+	const result: { toast: ToastManager | null } = { toast: null };
+	const Capture = () => {
+		result.toast = useToast();
+		return null;
+	};
+	const view = render(
+		<ToastProvider {...props}>
+			<Capture />
+		</ToastProvider>,
+	);
+	const toast = () => {
+		if (!result.toast) throw new Error("useToast was not called");
+		return result.toast;
+	};
+	return { ...view, toast };
+};
+
+const region = () => screen.getByRole("region", { name: "Notifications" });
+
+/**
+ * The toast root holding `text`. High-priority toasts are aria-hidden, since Base UI
+ * announces them through a separate live region, so they are found by text.
+ */
+const toastWith = (text: string) => {
+	const toast = within(region())
+		.getByText(text)
+		.closest<HTMLElement>("[data-intent]");
+	if (!toast) throw new Error(`No toast with "${text}"`);
+	return toast;
+};
+
+describe("Toast", () => {
+	describe("Rendering", () => {
+		it("shows the title and description in the notifications region", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Changes saved", description: "Your profile is up to date." });
+			});
+
+			expect(await within(region()).findByText("Changes saved")).toBeInTheDocument();
+			expect(within(region()).getByText("Your profile is up to date.")).toBeInTheDocument();
+		});
+
+		it("labels the toast with its title and describes it with its description", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Changes saved", description: "Your profile is up to date." });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Changes saved" });
+			expect(dialog).toHaveAccessibleDescription("Your profile is up to date.");
+		});
+
+		it("renders no empty title or description elements", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Copied", description: "" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Copied" });
+			expect(dialog.querySelectorAll("h2")).toHaveLength(1);
+			expect(dialog.querySelector("p")).toBeNull();
+		});
+
+		it("names a toast without a title by its description", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ description: "Link copied" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Link copied" })).toBeInTheDocument();
+		});
+
+		it("shows the intent icon by default", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", intent: "success" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+			expect(dialog.querySelector("svg[aria-hidden='true']")).toBeInTheDocument();
+		});
+
+		it("shows no icon when icon is false", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", icon: false });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+			expect(dialog.querySelector("svg:not(button svg)")).toBeNull();
+		});
+
+		it("shows a custom icon in place of the default", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", icon: <span data-testid="custom-icon" /> });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+			expect(within(dialog).getByTestId("custom-icon")).toBeInTheDocument();
+			expect(dialog.querySelector("svg:not(button svg)")).toBeNull();
+		});
+
+		it("exposes the intent as data-intent", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", intent: "success" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Saved" })).toHaveAttribute(
+				"data-intent",
+				"success",
+			);
+		});
+
+		it("defaults the intent to primary", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Heads up" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Heads up" })).toHaveAttribute(
+				"data-intent",
+				"primary",
+			);
+		});
+
+		it("warns when a toast has neither a title nor a description", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ action: { label: "Undo", onClick: () => {} } });
+			});
+
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining("needs a title or a description"));
+			warn.mockRestore();
+		});
+
+		it("puts className on the element that holds the stack", async () => {
+			const { toast } = renderProvider({ className: "below-header" });
+			act(() => {
+				toast().add({ title: "Saved" });
+			});
+
+			await screen.findByRole("dialog", { name: "Saved" });
+			expect(region()).toHaveClass("below-header");
+		});
+
+		it("gives the portal the active theme class", async () => {
+			const result: { toast: ToastManager | null } = { toast: null };
+			const Capture = () => {
+				result.toast = useToast();
+				return null;
+			};
+			render(
+				<ThemeProvider design="game">
+					<ToastProvider>
+						<Capture />
+					</ToastProvider>
+				</ThemeProvider>,
+			);
+			act(() => {
+				result.toast?.add({ title: "Saved" });
+			});
+
+			const portal = (await screen.findByRole("region", { name: "Notifications" }))
+				.parentElement;
+			expect(portal).toHaveClass(String(gameLightTheme));
+		});
+	});
+
+	describe("Priority", () => {
+		it("announces danger and warning toasts with high priority", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Couldn't save", intent: "danger" });
+				toast().add({ title: "Storage almost full", intent: "warning" });
+			});
+
+			await within(region()).findByText("Couldn't save");
+			expect(toastWith("Couldn't save")).toHaveAttribute("role", "alertdialog");
+			expect(toastWith("Storage almost full")).toHaveAttribute("role", "alertdialog");
+		});
+
+		it("announces other intents with low priority", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", intent: "success" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Saved" })).toBeInTheDocument();
+		});
+
+		it("lets priority override the intent's default", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Couldn't sync", intent: "danger", priority: "low" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Couldn't sync" })).toBeInTheDocument();
+		});
+	});
+
+	describe("Keyboard", () => {
+		it("moves focus into the toasts with F6", async () => {
+			const user = userEvent.setup();
+			const result: { toast: ToastManager | null } = { toast: null };
+			const Trigger = () => {
+				result.toast = useToast();
+				return <button type="button">Save</button>;
+			};
+			render(
+				<ToastProvider>
+					<Trigger />
+				</ToastProvider>,
+			);
+			act(() => {
+				result.toast?.add({ title: "Saved", timeout: 0 });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+			const trigger = screen.getByRole("button", { name: "Save" });
+			trigger.focus();
+
+			await user.keyboard("{F6}");
+			expect(region()).toContainElement(document.activeElement as HTMLElement);
+		});
+	});
+
+	describe("Closing", () => {
+		// Base UI hides the close buttons from screen readers until focus moves into the
+		// toasts, so they don't interrupt the announcement. F6 moves focus there.
+		it("closes when the close button is pressed", async () => {
+			const user = userEvent.setup();
+			const onClose = vi.fn();
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", onClose });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+			await user.keyboard("{F6}");
+			await user.click(within(dialog).getByRole("button", { name: "Dismiss" }));
+
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "Saved" })).toBeNull());
+			expect(onClose).toHaveBeenCalledTimes(1);
+		});
+
+		it("uses closeLabel as the close button's name", async () => {
+			const user = userEvent.setup();
+			const { toast } = renderProvider({ closeLabel: "닫기" });
+			act(() => {
+				toast().add({ title: "Saved" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+			await user.keyboard("{F6}");
+			expect(within(dialog).getByRole("button", { name: "닫기" })).toBeInTheDocument();
+		});
+
+		it("falls back to the default close label when closeLabel is blank", async () => {
+			const user = userEvent.setup();
+			const { toast } = renderProvider({ closeLabel: "  " });
+			act(() => {
+				toast().add({ title: "Saved" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+			await user.keyboard("{F6}");
+			expect(within(dialog).getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+		});
+
+		it("closes one toast by id", async () => {
+			const { toast } = renderProvider();
+			let firstId = "";
+			act(() => {
+				firstId = toast().add({ title: "First" });
+				toast().add({ title: "Second" });
+			});
+			await screen.findByRole("dialog", { name: "Second" });
+
+			act(() => toast().close(firstId));
+
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "First" })).toBeNull());
+			expect(screen.getByRole("dialog", { name: "Second" })).toBeInTheDocument();
+		});
+
+		it("closes every toast when close is called without an id", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "First" });
+				toast().add({ title: "Second" });
+			});
+			await screen.findByRole("dialog", { name: "Second" });
+
+			act(() => toast().close());
+
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+
+		it("closes toasts added in the same tick when close is called without an id", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "First", timeout: 0 });
+				toast().add({ title: "Second", timeout: 0 });
+				toast().close();
+			});
+
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+
+		it("closes on its own after the timeout", async () => {
+			const onRemove = vi.fn();
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", timeout: 50, onRemove });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "Saved" })).toBeNull());
+			await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1));
+		});
+
+		it("pauses the timeout while the pointer is over the toasts", async () => {
+			const user = userEvent.setup();
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", timeout: 100 });
+			});
+			const dialog = await screen.findByRole("dialog", { name: "Saved" });
+
+			await user.hover(dialog);
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(screen.getByRole("dialog", { name: "Saved" })).toBeInTheDocument();
+
+			await user.unhover(dialog);
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "Saved" })).toBeNull());
+		});
+
+		it("pauses the timeout while focus is in the toasts", async () => {
+			const user = userEvent.setup();
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Saved", timeout: 100 });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+
+			await user.keyboard("{F6}");
+			expect(region()).toContainElement(document.activeElement as HTMLElement);
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(screen.getByRole("dialog", { name: "Saved" })).toBeInTheDocument();
+		});
+
+		it("uses the provider's timeout by default", async () => {
+			const { toast } = renderProvider({ timeout: 50 });
+			act(() => {
+				toast().add({ title: "Saved" });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+
+			await waitFor(() => expect(screen.queryByRole("dialog", { name: "Saved" })).toBeNull());
+		});
+	});
+
+	describe("Action", () => {
+		it("calls onClick and closes the toast", async () => {
+			const user = userEvent.setup();
+			const onClick = vi.fn();
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Message deleted", action: { label: "Undo", onClick } });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Message deleted" });
+			await user.click(within(dialog).getByRole("button", { name: "Undo" }));
+
+			expect(onClick).toHaveBeenCalledTimes(1);
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog", { name: "Message deleted" })).toBeNull(),
+			);
+		});
+
+		it("keeps the toast open when onClick prevents the default", async () => {
+			const user = userEvent.setup();
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({
+					title: "Upload failed",
+					action: { label: "Retry", onClick: (event) => event.preventDefault() },
+				});
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Upload failed" });
+			await user.click(within(dialog).getByRole("button", { name: "Retry" }));
+
+			expect(screen.getByRole("dialog", { name: "Upload failed" })).toBeInTheDocument();
+		});
+	});
+
+	describe("Update", () => {
+		it("changes the given fields and keeps the others", async () => {
+			const { toast } = renderProvider();
+			let id = "";
+			act(() => {
+				id = toast().add({
+					title: "Uploading",
+					description: "photo.png",
+					intent: "success",
+					variant: "solid",
+				});
+			});
+			await screen.findByRole("dialog", { name: "Uploading" });
+
+			act(() => toast().update(id, { title: "Uploaded" }));
+
+			const dialog = await screen.findByRole("dialog", { name: "Uploaded" });
+			expect(dialog).toHaveAccessibleDescription("photo.png");
+			expect(dialog).toHaveAttribute("data-intent", "success");
+		});
+
+		it("keeps the other fields when updated in the same tick as add", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				const id = toast().add({ title: "Uploading", intent: "danger", variant: "solid" });
+				toast().update(id, { description: "photo.png" });
+			});
+
+			await within(region()).findByText("photo.png");
+			const updated = toastWith("photo.png");
+			expect(updated).toHaveAttribute("data-intent", "danger");
+			expect(updated).toHaveAttribute("data-variant", "solid");
+		});
+
+		it("removes the action when it is null", async () => {
+			const { toast } = renderProvider();
+			let id = "";
+			act(() => {
+				id = toast().add({ title: "Uploading", action: { label: "Cancel", onClick: () => {} } });
+			});
+			const dialog = await screen.findByRole("dialog", { name: "Uploading" });
+			expect(within(dialog).getByRole("button", { name: "Cancel", hidden: true })).toBeInTheDocument();
+
+			act(() => toast().update(id, { title: "Uploaded", action: null }));
+
+			const updated = await screen.findByRole("dialog", { name: "Uploaded" });
+			expect(within(updated).queryByRole("button", { name: "Cancel", hidden: true })).toBeNull();
+		});
+
+		it("changes the intent and the priority that follows it", async () => {
+			const { toast } = renderProvider();
+			let id = "";
+			act(() => {
+				id = toast().add({ title: "Syncing" });
+			});
+			await screen.findByRole("dialog", { name: "Syncing" });
+
+			act(() => toast().update(id, { title: "Sync failed", intent: "danger" }));
+
+			await within(region()).findByText("Sync failed");
+			const updated = toastWith("Sync failed");
+			expect(updated).toHaveAttribute("data-intent", "danger");
+			expect(updated).toHaveAttribute("role", "alertdialog");
+		});
+
+		it("keeps an explicit priority when the intent changes", async () => {
+			const { toast } = renderProvider();
+			let id = "";
+			act(() => {
+				id = toast().add({ title: "Syncing", priority: "high" });
+			});
+			await within(region()).findByText("Syncing");
+
+			act(() => toast().update(id, { title: "Synced", intent: "success" }));
+
+			await within(region()).findByText("Synced");
+			expect(toastWith("Synced")).toHaveAttribute("role", "alertdialog");
+		});
+	});
+
+	describe("Ids", () => {
+		it("updates the open toast when an id is added again", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ id: "offline", title: "You're offline", timeout: 0 });
+			});
+			await within(region()).findByText("You're offline");
+
+			act(() => {
+				toast().add({ id: "offline", title: "Still offline", intent: "warning" });
+			});
+
+			await within(region()).findByText("Still offline");
+			expect(within(region()).queryByText("You're offline")).toBeNull();
+			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+			expect(toastWith("Still offline")).toHaveAttribute("data-intent", "warning");
+		});
+
+		it("shows one toast when an id is added twice in the same tick", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ id: "offline", title: "You're offline" });
+				toast().add({ id: "offline", title: "Still offline" });
+			});
+
+			await within(region()).findByText("Still offline");
+			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+		});
+
+		it("shows a new toast when an id is added again while its toast closes", async () => {
+			const { toast } = renderProvider({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "saved", title: "Saved" });
+			});
+			await within(region()).findByText("Saved");
+
+			act(() => {
+				toast().close("saved");
+				toast().add({ id: "saved", title: "Saved again" });
+			});
+
+			await within(region()).findByText("Saved again");
+			// The new toast stays after the closed one is removed.
+			await waitFor(() => expect(within(region()).queryByText("Saved")).toBeNull());
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(within(region()).getByText("Saved again")).toBeInTheDocument();
+			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+		});
+
+		it("generates an id for an empty one, so update and close reach the toast", async () => {
+			const { toast } = renderProvider();
+			let id = "";
+			act(() => {
+				id = toast().add({ id: "", title: "Uploading" });
+			});
+			expect(id).not.toBe("");
+			await screen.findByRole("dialog", { name: "Uploading" });
+
+			act(() => toast().update(id, { title: "Uploaded" }));
+
+			expect(await screen.findByRole("dialog", { name: "Uploaded" })).toBeInTheDocument();
+		});
+	});
+
+	describe("Limit", () => {
+		it("hides toasts past the limit and shows them again when newer ones close", async () => {
+			const { toast } = renderProvider({ limit: 1, timeout: 0 });
+			let newer = "";
+			act(() => {
+				toast().add({ title: "Older" });
+				newer = toast().add({ title: "Newer" });
+			});
+			await within(region()).findByText("Newer");
+			expect(toastWith("Older")).toHaveAttribute("data-limited");
+			expect(toastWith("Older")).toHaveAttribute("inert");
+
+			act(() => toast().close(newer));
+
+			await waitFor(() => expect(toastWith("Older")).not.toHaveAttribute("data-limited"));
+		});
+	});
+
+	describe("Promise", () => {
+		it("shows a custom loading icon in place of the spinner", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				void toast().promise(new Promise(() => {}), {
+					loading: { title: "Saving", icon: <span data-testid="saving-icon" /> },
+					success: "Saved",
+					error: "Couldn't save",
+				});
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Saving" });
+			const icon = within(dialog).getByTestId("saving-icon");
+			// The icon slot holds only the custom icon, with no spinner beside it.
+			expect(icon.parentElement?.children).toHaveLength(1);
+		});
+
+		it("shows the loading toast, then the success toast", async () => {
+			const { toast } = renderProvider();
+			let resolve: (value: string) => void = () => {};
+			const pending = new Promise<string>((res) => {
+				resolve = res;
+			});
+
+			act(() => {
+				void toast().promise(pending, {
+					loading: "Saving",
+					success: (name) => ({ title: `Saved ${name}` }),
+					error: "Couldn't save",
+				});
+			});
+			expect(await screen.findByRole("dialog", { name: "Saving" })).toBeInTheDocument();
+
+			await act(async () => resolve("draft"));
+
+			const dialog = await screen.findByRole("dialog", { name: "Saved draft" });
+			expect(dialog).toHaveAttribute("data-intent", "success");
+		});
+
+		it("shows the error toast when the promise rejects", async () => {
+			const { toast } = renderProvider();
+			let reject: (reason: Error) => void = () => {};
+			const pending = new Promise<string>((_, rej) => {
+				reject = rej;
+			});
+
+			act(() => {
+				toast()
+					.promise(pending, {
+						loading: "Saving",
+						success: "Saved",
+						error: (error) => ({
+							title: "Couldn't save",
+							description: error instanceof Error ? error.message : undefined,
+						}),
+					})
+					.catch(() => {});
+			});
+			await screen.findByRole("dialog", { name: "Saving" });
+
+			await act(async () => reject(new Error("You're offline.")));
+
+			await within(region()).findByText("Couldn't save");
+			const failed = toastWith("Couldn't save");
+			expect(failed).toHaveAttribute("data-intent", "danger");
+			expect(within(failed).getByText("You're offline.")).toBeInTheDocument();
+		});
+
+		it("returns the given promise unchanged", async () => {
+			const { toast } = renderProvider();
+			const pending = Promise.resolve(42);
+			let returned: Promise<number> | undefined;
+
+			act(() => {
+				returned = toast().promise(pending, {
+					loading: "Loading",
+					success: "Done",
+					error: "Failed",
+				});
+			});
+
+			expect(returned).toBe(pending);
+			await expect(returned).resolves.toBe(42);
+		});
+
+		it("doesn't add an unhandled rejection of its own", async () => {
+			const onUnhandled = vi.fn();
+			process.on("unhandledRejection", onUnhandled);
+			const { toast } = renderProvider();
+			const failing = Promise.reject(new Error("offline"));
+			failing.catch(() => {});
+
+			act(() => {
+				void toast()
+					.promise(failing, { loading: "Saving", success: "Saved", error: "Couldn't save" })
+					.catch(() => {});
+			});
+			await within(region()).findByText("Couldn't save");
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			process.off("unhandledRejection", onUnhandled);
+			expect(onUnhandled).not.toHaveBeenCalled();
+		});
+
+		it("doesn't carry the loading description over to the settled toast", async () => {
+			const { toast } = renderProvider();
+			let resolve: () => void = () => {};
+			const pending = new Promise<void>((res) => {
+				resolve = res;
+			});
+
+			act(() => {
+				void toast().promise(pending, {
+					loading: { title: "Uploading", description: "photo.png" },
+					success: "Uploaded",
+					error: "Upload failed",
+				});
+			});
+			await screen.findByRole("dialog", { name: "Uploading" });
+
+			await act(async () => resolve());
+
+			const dialog = await screen.findByRole("dialog", { name: "Uploaded" });
+			expect(within(dialog).queryByText("photo.png")).toBeNull();
+		});
+
+		it("keeps the loading toast's variant on the settled toast", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				void toast().promise(Promise.resolve(), {
+					loading: { title: "Saving", variant: "solid" },
+					success: "Saved",
+					error: "Couldn't save",
+				});
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Saved" })).toHaveAttribute(
+				"data-variant",
+				"solid",
+			);
+		});
+	});
+
+	describe("createToastManager", () => {
+		it("shows toasts added outside React in the provider", async () => {
+			const manager = createToastManager();
+			render(<ToastProvider toastManager={manager} />);
+
+			act(() => {
+				manager.add({ title: "Session expired", intent: "warning" });
+			});
+
+			await within(region()).findByText("Session expired");
+			expect(toastWith("Session expired")).toHaveAttribute("data-intent", "warning");
+		});
+
+		it("updates and closes every toast from outside React", async () => {
+			const manager = createToastManager();
+			render(<ToastProvider toastManager={manager} />);
+
+			let id = "";
+			act(() => {
+				id = manager.add({ title: "Uploading", intent: "success" });
+				manager.add({ title: "Other" });
+			});
+			await screen.findByRole("dialog", { name: "Uploading" });
+
+			act(() => manager.update(id, { title: "Uploaded" }));
+			expect(await screen.findByRole("dialog", { name: "Uploaded" })).toHaveAttribute(
+				"data-intent",
+				"success",
+			);
+
+			act(() => manager.close());
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+	});
+
+	describe("Provider", () => {
+		it("throws a clear error when useToast is used outside a provider", () => {
+			const Outside = () => {
+				useToast();
+				return null;
+			};
+			vi.spyOn(console, "error").mockImplementation(() => {});
+
+			expect(() => render(<Outside />)).toThrow(/inside a ToastProvider/);
+			vi.mocked(console.error).mockRestore();
+		});
+
+		it("doesn't re-render components that only show toasts", async () => {
+			const renders = vi.fn();
+			const result: { toast: ToastManager | null } = { toast: null };
+			const Trigger = () => {
+				renders();
+				result.toast = useToast();
+				return null;
+			};
+			render(
+				<ToastProvider>
+					<Trigger />
+				</ToastProvider>,
+			);
+			const rendersBefore = renders.mock.calls.length;
+
+			act(() => {
+				result.toast?.add({ title: "Saved" });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+
+			expect(renders).toHaveBeenCalledTimes(rendersBefore);
+		});
+
+		it("warns and uses its own manager when toastManager isn't from createToastManager", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			const foreign: ToastManager = {
+				add: () => "",
+				update: () => {},
+				close: () => {},
+				promise: (promise) => promise,
+			};
+			const result: { toast: ToastManager | null } = { toast: null };
+			const Capture = () => {
+				result.toast = useToast();
+				return null;
+			};
+			render(
+				<ToastProvider toastManager={foreign}>
+					<Capture />
+				</ToastProvider>,
+			);
+
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining("createToastManager"));
+			act(() => {
+				result.toast?.add({ title: "Saved" });
+			});
+			expect(await screen.findByRole("dialog", { name: "Saved" })).toBeInTheDocument();
+			warn.mockRestore();
+		});
+
+		it("shows a toast added in a child's mount effect", async () => {
+			const OnMount = () => {
+				const toast = useToast();
+				useEffect(() => {
+					toast.add({ title: "Welcome back" });
+				}, [toast]);
+				return null;
+			};
+			render(
+				<ToastProvider>
+					<OnMount />
+				</ToastProvider>,
+			);
+
+			expect(await screen.findByRole("dialog", { name: "Welcome back" })).toBeInTheDocument();
+		});
+
+		it("shows a toast added on mount under StrictMode", async () => {
+			const OnMount = () => {
+				const toast = useToast();
+				useEffect(() => {
+					const id = toast.add({ title: "Welcome back" });
+					return () => toast.close(id);
+				}, [toast]);
+				return null;
+			};
+			render(
+				<StrictMode>
+					<ToastProvider>
+						<OnMount />
+					</ToastProvider>
+				</StrictMode>,
+			);
+
+			expect(await screen.findByRole("dialog", { name: "Welcome back" })).toBeInTheDocument();
+			await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+		});
+
+		it("shows toasts added through a manager before the provider mounts", async () => {
+			const manager = createToastManager();
+			manager.add({ title: "Session expired" });
+
+			render(<ToastProvider toastManager={manager} />);
+
+			expect(await screen.findByRole("dialog", { name: "Session expired" })).toBeInTheDocument();
+		});
+
+		it("keeps showing toasts when one of two providers sharing a manager unmounts", async () => {
+			const manager = createToastManager();
+			const { rerender } = render(
+				<>
+					<ToastProvider toastManager={manager} />
+					<ToastProvider toastManager={manager} />
+				</>,
+			);
+			rerender(<ToastProvider toastManager={manager} />);
+
+			act(() => {
+				manager.add({ title: "Still here" });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Still here" })).toBeInTheDocument();
+		});
+
+		it("gives useToast the manager passed to the provider", () => {
+			const manager = createToastManager();
+			const result: { toast: ToastManager | null } = { toast: null };
+			const Capture = () => {
+				result.toast = useToast();
+				return null;
+			};
+			render(
+				<ToastProvider toastManager={manager}>
+					<Capture />
+				</ToastProvider>,
+			);
+
+			expect(result.toast).toBe(manager);
+		});
+	});
+});

@@ -10,6 +10,7 @@ export * from "./Switch";
 export * from "./Tab";
 export * from "./Text";
 export * from "./TextField";
+export * from "./Toast";
 export * from "./Tooltip";
 
 export * from "../providers";
