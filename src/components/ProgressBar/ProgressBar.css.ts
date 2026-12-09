@@ -38,9 +38,16 @@ const gameCellPitch = (trackWidth: string) =>
 /**
  * Cuts a continuous bar into cells. Each mask tile is one cell pitch wide and leaves its
  * last GAME_CELL_GAP transparent, so cells repeat with a gap between them.
+ * Written as longhands: the build adds -webkit- prefixes to mask longhands for older
+ * browsers, but not to the `mask` shorthand.
  */
 const gameCellMask = (cellWidth: string) =>
-	`linear-gradient(to right, #000 calc(100% - ${GAME_CELL_GAP}), transparent 0) 0 0 / ${cellWidth} 100% repeat-x`;
+	({
+		maskImage: `linear-gradient(to right, #000 calc(100% - ${GAME_CELL_GAP}), transparent 0)`,
+		maskPosition: "0 0",
+		maskSize: `${cellWidth} 100%`,
+		maskRepeat: "repeat-x",
+	}) as const;
 
 export const root = style({
 	display: "flex",
@@ -72,8 +79,6 @@ export const value = style({
 	fontVariantNumeric: "tabular-nums",
 });
 
-const darkTrack = { backgroundColor: themeContract.color.neutral.surfaceActive };
-
 /**
  * Game theme empty cells. They are painted on ::before, not on the track, because a mask on
  * the track would also cut away its pixel frame (a box-shadow).
@@ -83,7 +88,7 @@ const gameEmptyCells = (color: string) => ({
 	position: "absolute",
 	inset: 0,
 	backgroundColor: color,
-	mask: gameCellMask(`calc${gameCellPitch("100%")}`),
+	...gameCellMask(`calc${gameCellPitch("100%")}`),
 }) as const;
 
 const trackBase = style({
@@ -94,11 +99,11 @@ const trackBase = style({
 	selectors: {
 		// In dark themes neutral.weak is tuned to sit close to black for text-on-weak contrast
 		// (Button/Badge), so on this text-free track it nearly disappears into a dark page.
-		// Use a regular neutral step, which already stands out from the page.
-		// One rule per design: the build splits game rules into style-game.css, so a shared
-		// rule would drop the basic dark override from style.css.
-		[themeSelector([basicThemes[1]], "> &", root)]: darkTrack,
-		[themeSelector([gameThemes[1]], "> &", root)]: darkTrack,
+		// Use a regular neutral step, which already stands out from the page. Game dark gets
+		// the same step on its empty cells (::before) below, since its track is transparent.
+		[themeSelector([basicThemes[1]], "> &", root)]: {
+			backgroundColor: themeContract.color.neutral.surfaceActive,
+		},
 		[themeSelector(gameThemes, "> &", root)]: {
 			borderRadius: 0,
 			boxShadow: themeContract.shadow.pixelBox,
@@ -209,7 +214,7 @@ const indicatorBase = style({
 			maxWidth: `calc(var(${gameCellsProperty}) * ${indicatorCellPitch})`,
 			// Sized from the track (100cqi), so the cells line up with the empty cells behind.
 			// Percentages in max-width, width and left also resolve against the track.
-			mask: gameCellMask(`calc${gameCellPitch("100cqi")}`),
+			...gameCellMask(`calc${gameCellPitch("100cqi")}`),
 		},
 		[themeSelector(gameThemes, `${indicatorPath}[data-indeterminate]`, root)]: {
 			width: `calc(${GAME_INDETERMINATE_CELLS} * ${indicatorCellPitch})`,
