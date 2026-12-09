@@ -1,3 +1,4 @@
+import React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import clsx from "clsx";
 import * as styles from "./Dialog.css";
@@ -25,7 +26,11 @@ export interface DialogAction {
 	disabled?: boolean;
 }
 
-export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
+/**
+ * Other HTML attributes, such as `id`, `aria-*`, and `data-*`, go to the dialog element. Its
+ * `title` attribute is replaced by the dialog title.
+ */
+export interface DialogProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
 	/** Whether the dialog is open. Required — Dialog is always controlled. */
 	open: boolean;
 	/** Callback fired when the open state changes (e.g. overlay click, Escape, close button). */
@@ -66,14 +71,17 @@ export interface DialogProps extends Omit<React.HTMLAttributes<HTMLElement>, "ti
 	 * losing their input or bypassing a decision. Default: true.
 	 */
 	closeOnOverlayClick?: boolean;
-	/** Whether pressing Escape closes the dialog. Default: true. */
+	/**
+	 * Whether pressing Escape closes the dialog. The dialog stays modal either way: focus stays
+	 * in it and the page behind doesn't scroll. Default: true.
+	 */
 	closeOnEscape?: boolean;
 }
 
 /**
- * Dialog component for modal interactions.
+ * Dialog component for modal interactions. The ref goes to the dialog element.
  */
-export const Dialog = ({
+export const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(({
 	open,
 	onOpenChange,
 	onClose,
@@ -89,11 +97,16 @@ export const Dialog = ({
 	closeOnOverlayClick = true,
 	closeOnEscape = true,
 	className,
-}: DialogProps) => {
+	...rest
+}, ref) => {
 	const portalThemeProps = usePortalThemeProps();
 	const resolvedCloseLabel =
 		typeof closeLabel === "string" && closeLabel.trim() ? closeLabel : DEFAULT_CLOSE_LABEL;
-	const handleOpenChange = (newOpen: boolean) => {
+	const handleOpenChange = (newOpen: boolean, eventDetails: BaseDialog.Root.ChangeEventDetails) => {
+		if (!newOpen && !closeOnEscape && eventDetails.reason === "escape-key") {
+			eventDetails.cancel();
+			return;
+		}
 		onOpenChange?.(newOpen);
 		if (!newOpen) {
 			onClose?.();
@@ -105,7 +118,6 @@ export const Dialog = ({
 			open={open}
 			onOpenChange={handleOpenChange}
 			disablePointerDismissal={!closeOnOverlayClick}
-			modal={closeOnEscape}
 		>
 			<BaseDialog.Portal
 				{...portalThemeProps}
@@ -113,6 +125,8 @@ export const Dialog = ({
 			>
 				<BaseDialog.Backdrop className={styles.overlay} />
 				<BaseDialog.Popup
+					{...rest}
+					ref={ref}
 					className={clsx(
 						styles.container,
 						styles.sizeVariants[size],
@@ -180,4 +194,6 @@ export const Dialog = ({
 			</BaseDialog.Portal>
 		</BaseDialog.Root>
 	);
-};
+});
+
+Dialog.displayName = "Dialog";
