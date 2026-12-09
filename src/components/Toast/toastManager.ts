@@ -93,7 +93,8 @@ export interface ToastPromiseOptions<Value> {
 	loading: ToastPromiseState;
 	/**
 	 * Shown when the promise resolves. Starts from a fresh title, description, intent
-	 * ('success'), icon, and action, and keeps the loading toast's variant.
+	 * ('success'), icon, and action, and keeps the loading toast's variant. Closes after its
+	 * own `timeout`, or the provider's; the loading state's doesn't carry over.
 	 */
 	success: ToastPromiseState | ((value: Value) => ToastPromiseState);
 	/** Shown when the promise rejects. Like `success`, with the 'danger' intent. */
@@ -429,7 +430,8 @@ export const createToastManager = (): ToastManager => {
 				const options = toBaseOptions(state, { ...loadingData, intent, loading: false }, true);
 				if (records.has(id)) records.set(id, options.data);
 				send(() => {
-					if (sent.get(id) === "closing") return;
+					// Not once the loading toast is closing or gone, so a dismissed one stays closed.
+					if (sent.get(id) !== "open") return;
 					base.update(id, {
 						title: null,
 						description: null,
@@ -442,16 +444,27 @@ export const createToastManager = (): ToastManager => {
 					});
 				});
 			};
-			promise
-				.then(
-					(value) => settle(resolveState(success, value), "success", "success"),
-					(reason: unknown) => settle(resolveState(error, reason), "danger", "error"),
-				)
-				.catch((failure: unknown) => {
-					// A `success` or `error` callback threw: close the spinner rather than leave it.
-					console.error("[pine-ui-kit] A toast.promise state callback threw.", failure);
+			// A `success` or `error` callback that throws closes the spinner rather than leave it.
+			const settleWith = <Arg>(
+				state: ToastPromiseState | ((arg: Arg) => ToastPromiseState),
+				arg: Arg,
+				intent: ToastIntent,
+				type: "success" | "error",
+			) => {
+				let resolved: Omit<ToastOptions, "id">;
+				try {
+					resolved = resolveState(state, arg);
+				} catch (failure) {
+					console.error(`[pine-ui-kit] The toast.promise ${type} callback threw.`, failure);
 					manager.close(id);
-				});
+					return;
+				}
+				settle(resolved, intent, type);
+			};
+			promise.then(
+				(value) => settleWith(success, value, "success", "success"),
+				(reason: unknown) => settleWith(error, reason, "danger", "error"),
+			);
 			return promise;
 		},
 	};

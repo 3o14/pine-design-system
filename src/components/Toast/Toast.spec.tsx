@@ -648,18 +648,44 @@ describe("Toast", () => {
 		});
 
 		it("keeps the settled toast open when its state sets timeout 0", async () => {
+			const onClose = vi.fn();
 			const { toast } = renderProvider({ timeout: 50 });
 			act(() => {
 				void toast().promise(Promise.resolve(), {
 					loading: "Saving",
-					success: { title: "Saved", timeout: 0 },
+					success: { title: "Saved", timeout: 0, onClose },
 					error: "Couldn't save",
 				});
 			});
 
 			await screen.findByRole("dialog", { name: "Saved" });
 			await new Promise((resolve) => setTimeout(resolve, 150));
+			expect(onClose).not.toHaveBeenCalled();
 			expect(screen.getByRole("dialog", { name: "Saved" })).toBeInTheDocument();
+		});
+
+		it("keeps a loading toast closed when the promise settles after it is removed", async () => {
+			const onRemove = vi.fn();
+			const { toast } = renderProvider();
+			let resolve: () => void = () => {};
+			const pending = new Promise<void>((res) => {
+				resolve = res;
+			});
+			act(() => {
+				void toast().promise(pending, {
+					loading: { title: "Saving", onRemove },
+					success: "Saved",
+					error: "Couldn't save",
+				});
+			});
+			await screen.findByRole("dialog", { name: "Saving" });
+
+			act(() => toast().close());
+			await waitFor(() => expect(onRemove).toHaveBeenCalledTimes(1));
+			await act(async () => resolve());
+
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.queryAllByRole("dialog")).toHaveLength(0);
 		});
 
 		it("keeps a dismissed loading toast closed when the promise settles", async () => {
@@ -701,7 +727,10 @@ describe("Toast", () => {
 
 			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
 			expect(screen.queryByText("Network error")).toBeNull();
-			expect(consoleError).toHaveBeenCalledWith(expect.stringContaining("toast.promise"), expect.any(Error));
+			expect(consoleError).toHaveBeenCalledWith(
+				expect.stringContaining("toast.promise success callback"),
+				expect.any(Error),
+			);
 			consoleError.mockRestore();
 		});
 
