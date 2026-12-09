@@ -8,6 +8,22 @@ import { generateColorScale, PRIMARY_COLOR_CSS_VAR_NAMES } from "@/tokens/utils"
 import { gameLightTheme } from "@/tokens/themes";
 
 describe("Tooltip", () => {
+	describe("Ref", () => {
+		it("forwards the ref to the trigger and runs a callback ref's cleanup on unmount", () => {
+			const cleanup = vi.fn();
+			const refCallback = vi.fn(() => cleanup);
+			const { unmount } = render(
+				<Tooltip content="Info" ref={refCallback}>
+					<span tabIndex={0}>?</span>
+				</Tooltip>,
+			);
+
+			expect(refCallback).toHaveBeenCalledWith(screen.getByText("?"));
+			unmount();
+			expect(cleanup).toHaveBeenCalledTimes(1);
+		});
+	});
+
 	describe("Theming", () => {
 		it("sets the provider's primary color vars on the portaled popup", () => {
 			render(
