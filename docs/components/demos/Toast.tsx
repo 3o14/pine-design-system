@@ -149,6 +149,7 @@ export function ToastAnchorDemo() {
       <Button
         onClick={(event) =>
           void toast.promise(wait(1500), {
+            id: "save",
             anchor: event.currentTarget,
             side: "bottom",
             loading: "Saving",
