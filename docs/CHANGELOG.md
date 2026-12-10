@@ -1,5 +1,24 @@
 # pine-design-system-docs
 
+## 1.0.8
+
+### Patch Changes
+
+- Updated dependencies [2ba0b4d]
+- Updated dependencies [b064599]
+- Updated dependencies [0865ef9]
+- Updated dependencies [e823aaa]
+- Updated dependencies [8812298]
+- Updated dependencies [819a2c3]
+- Updated dependencies [ec38d92]
+- Updated dependencies [b9f68f6]
+- Updated dependencies [865e938]
+- Updated dependencies [ca7968b]
+- Updated dependencies [f5e477a]
+- Updated dependencies [4363b05]
+- Updated dependencies [c2a6f92]
+  - pine-design-system@1.6.0
+
 ## 1.0.7
 
 ### Patch Changes
