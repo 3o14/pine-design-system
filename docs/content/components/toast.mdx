@@ -137,6 +137,24 @@ toast.close(id);
 
 `update` with a `timeout` restarts the timer, so a toast that waits with `timeout: 0` can close on its own once the work is done. A promise's loading toast has no timer; its settled toast uses the `timeout` of the `success` or `error` state. For work that is a promise, `promise` does this for you.
 
+### Anchor
+
+Pass an element as `anchor` to show the toast next to it, with an arrow pointing at it, instead of in the stack. Use it for feedback about that element, such as "Copied" beside a copy button. `side` picks the side of the element (`top` by default); the toast flips to the other side when there isn't room.
+
+<ComponentPreview code={`<Button
+  onClick={(event) =>
+    toast.add({ id: "copy-link", intent: "success", title: "Copied", anchor: event.currentTarget, timeout: 1500 })
+  }
+>
+  Copy link
+</Button>`}>
+  <ToastAnchorDemo />
+</ComponentPreview>
+
+An anchored toast has the same parts as one in the stack, sized to its content, and `update` and `close` reach it by id. Give a button that can be pressed again a fixed `id`, so it shows one toast however often it is pressed. Anchored toasts aren't counted toward `limit`, since each shows at its own element, and they don't swipe away. A toast is hidden while its element is scrolled out of view. `promise` takes `anchor` and `side` too, and keeps the toast next to the element from loading to settled. Adding an open id with or without an `anchor` moves its toast there. An `anchor` of `null`, such as a ref that isn't set yet, shows the toast in the stack.
+
+In the game theme, the toast has no arrow, like the game theme's tooltip.
+
 ### Position
 
 `position` on `ToastProvider` sets the corner or edge where toasts stack. Toasts swipe away toward the nearest edges.
@@ -155,7 +173,7 @@ toast.close(id);
 
 ### Timeout and limit
 
-Toasts close after `timeout` milliseconds (5000 by default), set on the provider or per toast. `0` keeps a toast open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. The provider shows `limit` toasts at once (3 by default). Older ones are hidden, but their timers keep running, so they come back when newer ones close only if they haven't timed out. Give a toast the user must see `timeout: 0`.
+Toasts close after `timeout` milliseconds (5000 by default), set on the provider or per toast. `0` keeps a toast open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. The provider shows `limit` stacked toasts at once (3 by default). Older ones are hidden, but their timers keep running, so they come back when newer ones close only if they haven't timed out. Give a toast the user must see `timeout: 0`.
 
 ### Outside React
 
@@ -175,7 +193,7 @@ toastManager.add({ intent: "warning", title: "Session expiring" });
 
 ## Accessibility
 
-The toasts sit in a region labeled "Notifications". Screen readers announce each toast when it appears, with an urgency that follows `intent`:
+The toasts sit in a region labeled "Notifications", and anchored toasts in one labeled "Inline notifications". Screen readers announce each toast when it appears, with an urgency that follows `intent`:
 
 <DocTable
   headers={["Intent", "Priority", "Announcement"]}

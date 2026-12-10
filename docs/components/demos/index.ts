@@ -76,5 +76,6 @@ export {
   ToastVariantDemo,
   ToastActionDemo,
   ToastPromiseDemo,
+  ToastAnchorDemo,
   ToastPositionDemo,
 } from "./Toast";

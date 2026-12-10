@@ -15,7 +15,7 @@
   {
     "name": "limit",
     "type": "number",
-    "description": "How many toasts are visible at once. Older toasts past the limit are hidden, but their timers keep running: they come back when newer ones close only if they haven't timed out. Give a toast that must be seen `timeout: 0`. Default: 3.",
+    "description": "How many stacked toasts are visible at once; toasts next to an anchor aren't counted. Older toasts past the limit are hidden, but their timers keep running: they come back when newer ones close only if they haven't timed out. Give a toast that must be seen `timeout: 0`. Default: 3.",
     "default": "3",
     "required": false
   },
