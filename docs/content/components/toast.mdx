@@ -153,7 +153,7 @@ Pass an element as `anchor` to show the toast next to it, with an arrow pointing
 
 An anchored toast has the same parts as one in the stack, sized to its content, and `update` and `close` reach it by id. Give a button that can be pressed again a fixed `id`, so it shows one toast however often it is pressed. Anchored toasts aren't counted toward `limit`, since each shows at its own element, and they don't swipe away. A toast is hidden while its element is scrolled out of view, so keep the element mounted while the toast is open. For work that removes the element, such as a Save button that closes its dialog, show the toast in the stack instead. `promise` takes `anchor` and `side` too, and keeps the toast next to the element from loading to settled. Adding an open id with or without an `anchor` moves its toast there, and a pending promise holding that id no longer settles it. An `anchor` of `null`, such as a ref that isn't set yet, or of an element no longer in the page, shows the toast in the stack.
 
-In the game theme, the toast has no arrow, like the game theme's tooltip.
+In the game theme the arrow is a stepped pixel tail, outlined like the toast's frame and with its back plate.
 
 ### Position
 

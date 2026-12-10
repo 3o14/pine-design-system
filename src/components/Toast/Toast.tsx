@@ -47,6 +47,13 @@ const DEFAULT_CLOSE_LABEL = "Dismiss";
  */
 const ANCHOR_OFFSET = 11;
 
+/**
+ * Least distance from the arrow to the positioner's edge, so the arrow stays off the
+ * toast's corners. The game toast's 16px margin and 1px border come first, then a frame
+ * cell beside each half of its pixel tail (3 steps of 4px).
+ */
+const ARROW_PADDING = 29;
+
 /** The parts of a toast inside its root, the same in the stack and next to an anchor. */
 const useToastParts = (toast: ToastObject, closeLabel: string) => {
 	const { close } = BaseToast.useToastManager();
@@ -138,6 +145,7 @@ const AnchoredToastItem = ({ toast, closeLabel }: AnchoredToastItemProps) => {
 		<BaseToast.Positioner
 			toast={toast}
 			sideOffset={ANCHOR_OFFSET}
+			arrowPadding={ARROW_PADDING}
 			className={styles.anchoredPositioner}
 		>
 			<BaseToast.Root

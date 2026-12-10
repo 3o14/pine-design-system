@@ -452,6 +452,14 @@ export const anchoredPositioner = style({
 // The toast sits in its positioner, in the viewport, in the portal that carries the theme.
 const anchoredParents = `> :where(.${anchoredViewport}) > :where(.${anchoredPositioner}) >`;
 const anchoredPath = `${anchoredParents} &`;
+/**
+ * Margin of a game anchored toast, which the positioner's 11px adds to. The tail's tip
+ * reaches 4 steps past the box, and its back plate one more; game controls draw their own
+ * frame and back plate up to 2 steps past theirs. So the tip stays at least 3px clear of
+ * the anchor's frame on every side.
+ */
+const GAME_ANCHORED_MARGIN = `calc(4 * ${PIXEL})`;
+
 const gameAnchoredToast = themeSelector(gameThemes, anchoredPath, portal);
 const crayonAnchoredToast = (pseudo = "") =>
 	themeSelector(crayonThemes, `${anchoredPath}${pseudo}`, portal);
@@ -490,8 +498,8 @@ const anchoredRootBase = style({
 			vars: pixelRoundedVars.medium.vars,
 			...createGameFrame(themeContract.shadow.pixelColor),
 			borderRadius: 0,
-			// The frame and its back plate reach past the box, so keep them off the anchor.
-			margin: `calc(2 * ${PIXEL})`,
+			// Keeps the frame, its back plate, and the pixel tail off the anchor.
+			margin: GAME_ANCHORED_MARGIN,
 		},
 		[crayonAnchoredToast()]: {
 			...createCrayonBaseStyle(),
@@ -569,6 +577,27 @@ export const anchoredTexture = style({
 	},
 });
 
+const gameArrowPath = `${anchoredParents} :where(.${anchoredRootBase}) > &`;
+const gameArrow = themeSelector(gameThemes, gameArrowPath, portal);
+const gameArrowSide = (side: "top" | "right" | "bottom" | "left") =>
+	themeSelector(gameThemes, `${gameArrowPath}[data-side='${side}']`, portal);
+
+/**
+ * Game theme tail: a stepped triangle of pixel cells instead of the turned square, whose
+ * diagonal edges don't fit the pixel frame. The arrow element is the cell where the tail
+ * meets the frame, and box-shadows paint the other cells, given as [column, row] steps
+ * from it: `fill` in the toast's background, opening the frame, and `edge` in the frame
+ * color. Tails on the bottom and right edges also carry the back plate, one step
+ * down-right, as the frame does; on the top and left edges the tail hides it.
+ */
+const createPixelTail = (fill: [number, number][], edge: [number, number][]) =>
+	[
+		...fill.map((cell) => [cell, arrowFill] as const),
+		...edge.map((cell) => [cell, themeContract.shadow.pixelColor] as const),
+	]
+		.map(([[x, y], color]) => `calc(${x} * ${PIXEL}) calc(${y} * ${PIXEL}) 0 0 ${color}`)
+		.join(", ");
+
 /**
  * A square turned 45 degrees, half inside the toast. Base UI centers it along the edge;
  * the offset from the edge and the two outer borders depend on the side.
@@ -600,13 +629,54 @@ export const arrow = style({
 			borderBottom: `1px solid ${arrowEdge}`,
 			borderLeft: `1px solid ${arrowEdge}`,
 		},
-		// The pixel frame has no diagonal edges, as the game theme's tooltip has no arrow.
-		[themeSelector(
-			gameThemes,
-			`${anchoredParents} :where(.${anchoredRootBase}) > &`,
-			portal,
-		)]: {
-			display: "none",
+		[gameArrow]: {
+			width: PIXEL,
+			height: PIXEL,
+			border: "none",
+			transform: "none",
+		},
+		// Each tail sits on the frame, one step outside the box and its 1px border. Base UI
+		// places the arrow from the positioner's edge, which the margin moves the toast off,
+		// so the tail moves back by the margin and the border to point at the anchor.
+		[gameArrowSide("top")]: {
+			bottom: `calc(-${PIXEL} - 1px)`,
+			translate: `calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px) 0`,
+			boxShadow: createPixelTail(
+				[[-2, 0], [-1, 0], [1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]],
+				[
+					[-2, 1], [2, 1], [-1, 2], [1, 2], [0, 3],
+					// Back plate
+					[3, 1], [2, 2], [3, 2], [1, 3], [2, 3], [1, 4],
+				],
+			),
+		},
+		[gameArrowSide("bottom")]: {
+			top: `calc(-${PIXEL} - 1px)`,
+			translate: `calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px) 0`,
+			boxShadow: createPixelTail(
+				[[-2, 0], [-1, 0], [1, 0], [2, 0], [-1, -1], [0, -1], [1, -1], [0, -2]],
+				[[-2, -1], [2, -1], [-1, -2], [1, -2], [0, -3]],
+			),
+		},
+		[gameArrowSide("left")]: {
+			right: `calc(-${PIXEL} - 1px)`,
+			translate: `0 calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px)`,
+			boxShadow: createPixelTail(
+				[[0, -2], [0, -1], [0, 1], [0, 2], [1, -1], [1, 0], [1, 1], [2, 0]],
+				[
+					[1, -2], [1, 2], [2, -1], [2, 1], [3, 0],
+					// Back plate
+					[1, 3], [2, 2], [2, 3], [3, 1], [3, 2], [4, 1],
+				],
+			),
+		},
+		[gameArrowSide("right")]: {
+			left: `calc(-${PIXEL} - 1px)`,
+			translate: `0 calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px)`,
+			boxShadow: createPixelTail(
+				[[0, -2], [0, -1], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]],
+				[[-1, -2], [-1, 2], [-2, -1], [-2, 1], [-3, 0]],
+			),
 		},
 	},
 });
