@@ -260,24 +260,32 @@ export const PromiseToast: Story = {
 	),
 };
 
+const PositionButtons = ({ onPick }: { onPick: (position: ToastPosition) => void }) => {
+	const toast = useToast();
+	return (
+		<Row>
+			{POSITIONS.map((item) => (
+				<Button
+					key={item}
+					variant="outline"
+					onClick={() => {
+						onPick(item);
+						toast.add({ title: "Changes saved", description: `Shown at ${item}.`, intent: "success" });
+					}}
+				>
+					{item}
+				</Button>
+			))}
+		</Row>
+	);
+};
+
+/** Each button moves the stack to its position and shows a toast there. */
 const PositionPicker = (props: Omit<ToastProviderProps, "children">) => {
 	const [current, setCurrent] = React.useState<ToastPosition>(props.position ?? "bottom-right");
 	return (
 		<ToastProvider {...props} position={current}>
-			<Row>
-				{POSITIONS.map((item) => (
-					<Button
-						key={item}
-						variant={item === current ? "solid" : "outline"}
-						onClick={() => setCurrent(item)}
-					>
-						{item}
-					</Button>
-				))}
-			</Row>
-			<div style={{ marginTop: "16px" }}>
-				<ShowButton options={{ title: "Changes saved", intent: "success" }} />
-			</div>
+			<PositionButtons onPick={setCurrent} />
 		</ToastProvider>
 	);
 };
