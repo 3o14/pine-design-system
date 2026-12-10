@@ -3,6 +3,7 @@ import { Toast as BaseToast } from "@base-ui/react/toast";
 import clsx from "clsx";
 import * as styles from "./Toast.css";
 import { usePortalThemeProps } from "@/providers/usePortalThemeProps";
+import { useTheme } from "@/providers/useTheme";
 import { Spinner } from "../Spinner";
 import { CloseIcon } from "../shared/CloseIcon";
 import { IntentIcon } from "../shared/IntentIcon";
@@ -42,17 +43,32 @@ const SWIPE_DIRECTIONS: Record<ToastPosition, SwipeDirection[]> = {
 const DEFAULT_CLOSE_LABEL = "Dismiss";
 
 /**
- * Distance from an anchored toast's edge to its anchor: the arrow, a 10px square turned 45
- * degrees, reaches 7px past the edge, and its tip stays 4px clear of the anchor.
+ * Placement of an anchored toast, which depends on how far its arrow and frame reach past
+ * its box. The styles draw them; these keep the positioner in step.
+ * - `sideOffset`: distance from the toast's edge to its anchor.
+ * - `arrowPadding`: least distance from the arrow to the toast's edge, so it stays off the
+ *   corners.
+ * - `collisionPadding`: least distance from the toast's edge to the window's.
  */
-const ANCHOR_OFFSET = 11;
+const DEFAULT_ANCHORED_PLACEMENT = {
+	// The arrow, a 10px square turned 45 degrees, reaches 7px past the edge, and its tip
+	// stays 4px clear of the anchor.
+	sideOffset: 11,
+	arrowPadding: 5,
+	collisionPadding: 5,
+};
 
-/**
- * Least distance from the arrow to the positioner's edge, so the arrow stays off the
- * toast's corners. The game toast's 16px margin and 1px border come first, then a frame
- * cell beside each half of its pixel tail (3 steps of 4px).
- */
-const ARROW_PADDING = 29;
+/** Placement in units of the game theme's 4px pixel step. */
+const GAME_ANCHORED_PLACEMENT = {
+	// The pixel tail's tip reaches 4 steps past the edge and its back plate 5. Game controls
+	// draw their frame and back plate up to 2 steps past their own box, so the tip stays 3px
+	// clear of the anchor's frame on every side.
+	sideOffset: 27,
+	// The 1px border, then a frame cell beside each half of the tail (3 steps).
+	arrowPadding: 13,
+	// The frame and its back plate reach 2 steps past the edge.
+	collisionPadding: 13,
+};
 
 /** The parts of a toast inside its root, the same in the stack and next to an anchor. */
 const useToastParts = (toast: ToastObject, closeLabel: string) => {
@@ -141,11 +157,13 @@ interface AnchoredToastItemProps {
 /** A toast next to its anchor, with an arrow pointing at it. It doesn't swipe away. */
 const AnchoredToastItem = ({ toast, closeLabel }: AnchoredToastItemProps) => {
 	const { intent, variant, rootProps, body } = useToastParts(toast, closeLabel);
+	// The same provider whose theme class the portal carries.
+	const placement =
+		useTheme()?.design === "game" ? GAME_ANCHORED_PLACEMENT : DEFAULT_ANCHORED_PLACEMENT;
 	return (
 		<BaseToast.Positioner
 			toast={toast}
-			sideOffset={ANCHOR_OFFSET}
-			arrowPadding={ARROW_PADDING}
+			{...placement}
 			className={styles.anchoredPositioner}
 		>
 			<BaseToast.Root

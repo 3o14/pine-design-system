@@ -11,6 +11,7 @@ import { gameLightTheme } from "@/tokens/themes";
 const renderProvider = (
 	props: Omit<ToastProviderProps, "children"> = {},
 	content: ReactNode = null,
+	wrap: (provider: ReactNode) => ReactNode = (provider) => provider,
 ) => {
 	const result: { toast: ToastManager | null } = { toast: null };
 	const Capture = () => {
@@ -18,10 +19,12 @@ const renderProvider = (
 		return null;
 	};
 	const view = render(
-		<ToastProvider {...props}>
-			<Capture />
-			{content}
-		</ToastProvider>,
+		wrap(
+			<ToastProvider {...props}>
+				<Capture />
+				{content}
+			</ToastProvider>,
+		),
 	);
 	const toast = () => {
 		if (!result.toast) throw new Error("useToast was not called");
@@ -37,8 +40,11 @@ const inlineRegion = () => screen.getByRole("region", { name: "Inline notificati
  * Renders a provider with a copy button to anchor toasts to. jsdom lays nothing out, so the
  * button gets a box in view; otherwise the toast would hide as if it were scrolled away.
  */
-const renderWithAnchor = (props: Omit<ToastProviderProps, "children"> = {}) => {
-	const view = renderProvider(props, <button type="button">Copy</button>);
+const renderWithAnchor = (
+	props: Omit<ToastProviderProps, "children"> = {},
+	wrap?: (provider: ReactNode) => ReactNode,
+) => {
+	const view = renderProvider(props, <button type="button">Copy</button>, wrap);
 	const anchor = screen.getByRole("button", { name: "Copy" });
 	vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(400, 300, 40, 24));
 	// The window too, which the toast is kept inside.
@@ -1111,6 +1117,25 @@ describe("Toast", () => {
 			expect(inlineRegion()).toContainElement(dialog);
 			expect(region()).not.toContainElement(dialog);
 			expect(dialog.querySelector("[aria-hidden='true'][data-side='top']")).not.toBeNull();
+		});
+
+		it("keeps the game theme's pixel tail and frame farther from the anchor", async () => {
+			// The anchor's top is at 300; jsdom gives the toast no height.
+			for (const [design, top] of [
+				["basic", 300 - 11],
+				["game", 300 - 27],
+			] as const) {
+				const { toast, anchor, unmount } = renderWithAnchor({}, (provider) => (
+					<ThemeProvider design={design}>{provider}</ThemeProvider>
+				));
+				act(() => {
+					toast().add({ title: "Copied", anchor });
+				});
+
+				const dialog = await screen.findByRole("dialog", { name: "Copied" });
+				expect(dialog.parentElement?.style.transform).toBe(`translate(420px, ${top}px)`);
+				unmount();
+			}
 		});
 
 		it("shows the toast on the given side of the anchor", async () => {

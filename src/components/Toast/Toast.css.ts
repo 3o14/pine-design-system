@@ -452,14 +452,6 @@ export const anchoredPositioner = style({
 // The toast sits in its positioner, in the viewport, in the portal that carries the theme.
 const anchoredParents = `> :where(.${anchoredViewport}) > :where(.${anchoredPositioner}) >`;
 const anchoredPath = `${anchoredParents} &`;
-/**
- * Margin of a game anchored toast, which the positioner's 11px adds to. The tail's tip
- * reaches 4 steps past the box, and its back plate one more; game controls draw their own
- * frame and back plate up to 2 steps past theirs. So the tip stays at least 3px clear of
- * the anchor's frame on every side.
- */
-const GAME_ANCHORED_MARGIN = `calc(4 * ${PIXEL})`;
-
 const gameAnchoredToast = themeSelector(gameThemes, anchoredPath, portal);
 const crayonAnchoredToast = (pseudo = "") =>
 	themeSelector(crayonThemes, `${anchoredPath}${pseudo}`, portal);
@@ -498,8 +490,6 @@ const anchoredRootBase = style({
 			vars: pixelRoundedVars.medium.vars,
 			...createGameFrame(themeContract.shadow.pixelColor),
 			borderRadius: 0,
-			// Keeps the frame, its back plate, and the pixel tail off the anchor.
-			margin: GAME_ANCHORED_MARGIN,
 		},
 		[crayonAnchoredToast()]: {
 			...createCrayonBaseStyle(),
@@ -578,7 +568,6 @@ export const anchoredTexture = style({
 });
 
 const gameArrowPath = `${anchoredParents} :where(.${anchoredRootBase}) > &`;
-const gameArrow = themeSelector(gameThemes, gameArrowPath, portal);
 const gameArrowSide = (side: "top" | "right" | "bottom" | "left") =>
 	themeSelector(gameThemes, `${gameArrowPath}[data-side='${side}']`, portal);
 
@@ -590,6 +579,17 @@ const gameArrowSide = (side: "top" | "right" | "bottom" | "left") =>
  * color. Tails on the bottom and right edges also carry the back plate, one step
  * down-right, as the frame does; on the top and left edges the tail hides it.
  */
+/**
+ * The arrow element as one tail cell. Set in each side's rule, which outranks the base
+ * arrow's side borders, so the order of the rules doesn't matter.
+ */
+const gameTailCell = {
+	width: PIXEL,
+	height: PIXEL,
+	border: "none",
+	transform: "none",
+};
+
 const createPixelTail = (fill: [number, number][], edge: [number, number][]) =>
 	[
 		...fill.map((cell) => [cell, arrowFill] as const),
@@ -600,7 +600,9 @@ const createPixelTail = (fill: [number, number][], edge: [number, number][]) =>
 
 /**
  * A square turned 45 degrees, half inside the toast. Base UI centers it along the edge;
- * the offset from the edge and the two outer borders depend on the side.
+ * the offset from the edge and the two outer borders depend on the side. Base UI measures
+ * from the toast's border box, while the arrow is placed in its padding box, so the arrow
+ * moves back by the 1px border.
  */
 export const arrow = style({
 	boxSizing: "border-box",
@@ -611,36 +613,32 @@ export const arrow = style({
 	selectors: {
 		"&[data-side='top']": {
 			bottom: "-5px",
+			translate: "-1px 0",
 			borderRight: `1px solid ${arrowEdge}`,
 			borderBottom: `1px solid ${arrowEdge}`,
 		},
 		"&[data-side='bottom']": {
 			top: "-5px",
+			translate: "-1px 0",
 			borderTop: `1px solid ${arrowEdge}`,
 			borderLeft: `1px solid ${arrowEdge}`,
 		},
 		"&[data-side='left']": {
 			right: "-5px",
+			translate: "0 -1px",
 			borderTop: `1px solid ${arrowEdge}`,
 			borderRight: `1px solid ${arrowEdge}`,
 		},
 		"&[data-side='right']": {
 			left: "-5px",
+			translate: "0 -1px",
 			borderBottom: `1px solid ${arrowEdge}`,
 			borderLeft: `1px solid ${arrowEdge}`,
 		},
-		[gameArrow]: {
-			width: PIXEL,
-			height: PIXEL,
-			border: "none",
-			transform: "none",
-		},
-		// Each tail sits on the frame, one step outside the box and its 1px border. Base UI
-		// places the arrow from the positioner's edge, which the margin moves the toast off,
-		// so the tail moves back by the margin and the border to point at the anchor.
+		// Each tail sits on the frame, one step outside the box and its 1px border.
 		[gameArrowSide("top")]: {
 			bottom: `calc(-${PIXEL} - 1px)`,
-			translate: `calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px) 0`,
+			...gameTailCell,
 			boxShadow: createPixelTail(
 				[[-2, 0], [-1, 0], [1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]],
 				[
@@ -652,7 +650,7 @@ export const arrow = style({
 		},
 		[gameArrowSide("bottom")]: {
 			top: `calc(-${PIXEL} - 1px)`,
-			translate: `calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px) 0`,
+			...gameTailCell,
 			boxShadow: createPixelTail(
 				[[-2, 0], [-1, 0], [1, 0], [2, 0], [-1, -1], [0, -1], [1, -1], [0, -2]],
 				[[-2, -1], [2, -1], [-1, -2], [1, -2], [0, -3]],
@@ -660,7 +658,7 @@ export const arrow = style({
 		},
 		[gameArrowSide("left")]: {
 			right: `calc(-${PIXEL} - 1px)`,
-			translate: `0 calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px)`,
+			...gameTailCell,
 			boxShadow: createPixelTail(
 				[[0, -2], [0, -1], [0, 1], [0, 2], [1, -1], [1, 0], [1, 1], [2, 0]],
 				[
@@ -672,7 +670,7 @@ export const arrow = style({
 		},
 		[gameArrowSide("right")]: {
 			left: `calc(-${PIXEL} - 1px)`,
-			translate: `0 calc(-1 * ${GAME_ANCHORED_MARGIN} - 1px)`,
+			...gameTailCell,
 			boxShadow: createPixelTail(
 				[[0, -2], [0, -1], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]],
 				[[-1, -2], [-1, 2], [-2, -1], [-2, 1], [-3, 0]],
