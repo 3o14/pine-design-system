@@ -473,9 +473,9 @@ import { ThemeProvider, ToastProvider, useToast, Button } from "pine-design-syst
 const toast = useToast();
 toast.add({ intent: "success", title: "Changes saved", description: "Your profile is up to date." });
 toast.add({ title: "Conversation archived", action: { label: "Undo", onClick: unarchive } });
-toast.promise(save(), { loading: "Saving", success: "Saved", error: (e) => ({ title: "Couldn't save", description: String(e) }) }).catch(() => {}); // returns the given promise
+toast.promise(save(), { id: "save", loading: "Saving", success: "Saved", error: (e) => ({ title: "Couldn't save", description: String(e) }) }).catch(() => {}); // returns the given promise; optional id for update/close while pending
 const id = toast.add({ title: "Uploading", timeout: 0, action: { label: "Cancel", onClick: cancel } });
-toast.update(id, { title: "Upload failed", intent: "danger", action: null }); // timeout can't change on update
+toast.update(id, { title: "Upload failed", intent: "danger", action: null, timeout: 5000 }); // a new timeout restarts the timer
 toast.close(id); // close() with no id closes every toast
 ```
 
@@ -490,7 +490,7 @@ toast.close(id); // close() with no id closes every toast
 | `closeLabel` | `string` | `"Dismiss"` | Accessible name of each close button. A blank value falls back to the default. |
 | `className` | `string` | — | Class for the element that holds the stack, e.g. to clear a fixed header. |
 
-Toast options (`add`; `update` takes the same without `id` and `timeout`):
+Toast options (`add`; `update` takes the same without `id`, and a `timeout` there restarts the timer):
 
 | Option | Type | Default | Description |
 |---|---|---|---|
