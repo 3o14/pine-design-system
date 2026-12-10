@@ -1,5 +1,5 @@
-import { Activity, StrictMode, createRef, useEffect } from "react";
-import { describe, it, expect, vi } from "vitest";
+import { Activity, StrictMode, createRef, useEffect, type ReactNode } from "react";
+import { describe, it, expect, onTestFinished, vi } from "vitest";
 import { render, screen, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider, type ToastProviderProps } from "./Toast";
@@ -8,16 +8,23 @@ import { ThemeProvider } from "@/providers";
 import { gameLightTheme } from "@/tokens/themes";
 
 /** Renders a provider and returns the manager that `useToast` gives its children. */
-const renderProvider = (props: Omit<ToastProviderProps, "children"> = {}) => {
+const renderProvider = (
+	props: Omit<ToastProviderProps, "children"> = {},
+	content: ReactNode = null,
+	wrap: (provider: ReactNode) => ReactNode = (provider) => provider,
+) => {
 	const result: { toast: ToastManager | null } = { toast: null };
 	const Capture = () => {
 		result.toast = useToast();
 		return null;
 	};
 	const view = render(
-		<ToastProvider {...props}>
-			<Capture />
-		</ToastProvider>,
+		wrap(
+			<ToastProvider {...props}>
+				<Capture />
+				{content}
+			</ToastProvider>,
+		),
 	);
 	const toast = () => {
 		if (!result.toast) throw new Error("useToast was not called");
@@ -27,6 +34,29 @@ const renderProvider = (props: Omit<ToastProviderProps, "children"> = {}) => {
 };
 
 const region = () => screen.getByRole("region", { name: "Notifications" });
+const inlineRegion = () => screen.getByRole("region", { name: "Inline notifications" });
+
+/**
+ * Renders a provider with a copy button to anchor toasts to. jsdom lays nothing out, so the
+ * button gets a box in view; otherwise the toast would hide as if it were scrolled away.
+ */
+const renderWithAnchor = (
+	props: Omit<ToastProviderProps, "children"> = {},
+	wrap?: (provider: ReactNode) => ReactNode,
+) => {
+	const view = renderProvider(props, <button type="button">Copy</button>, wrap);
+	const anchor = screen.getByRole("button", { name: "Copy" });
+	vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(new DOMRect(400, 300, 40, 24));
+	// The window too, which the toast is kept inside.
+	const root = document.documentElement;
+	Object.defineProperty(root, "clientWidth", { configurable: true, value: 1024 });
+	Object.defineProperty(root, "clientHeight", { configurable: true, value: 768 });
+	onTestFinished(() => {
+		Reflect.deleteProperty(root, "clientWidth");
+		Reflect.deleteProperty(root, "clientHeight");
+	});
+	return { ...view, anchor };
+};
 
 /**
  * The toast root holding `text`. High-priority toasts are aria-hidden, since Base UI
@@ -1073,6 +1103,245 @@ describe("Toast", () => {
 				"data-variant",
 				"solid",
 			);
+		});
+	});
+
+	describe("Anchor", () => {
+		it("shows a toast with an anchor next to it, apart from the stack", async () => {
+			const { toast, anchor } = renderWithAnchor();
+			act(() => {
+				toast().add({ title: "Copied", anchor });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Copied" });
+			expect(inlineRegion()).toContainElement(dialog);
+			expect(region()).not.toContainElement(dialog);
+			expect(dialog.querySelector("[aria-hidden='true'][data-side='top']")).not.toBeNull();
+		});
+
+		it("keeps the game theme's pixel tail and frame farther from the anchor", async () => {
+			// The anchor's top is at 300; jsdom gives the toast no height.
+			for (const [design, top] of [
+				["basic", 300 - 11],
+				["game", 300 - 27],
+			] as const) {
+				const { toast, anchor, unmount } = renderWithAnchor({}, (provider) => (
+					<ThemeProvider design={design}>{provider}</ThemeProvider>
+				));
+				act(() => {
+					toast().add({ title: "Copied", anchor });
+				});
+
+				const dialog = await screen.findByRole("dialog", { name: "Copied" });
+				expect(dialog.parentElement?.style.transform).toBe(`translate(420px, ${top}px)`);
+				unmount();
+			}
+		});
+
+		it("shows the toast on the given side of the anchor", async () => {
+			const { toast, anchor } = renderWithAnchor();
+			act(() => {
+				toast().add({ title: "Copied", anchor, side: "bottom" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Copied" });
+			expect(dialog.parentElement).toHaveAttribute("data-side", "bottom");
+		});
+
+		it("hides the toast while its anchor is out of view", async () => {
+			const { toast, anchor } = renderWithAnchor();
+			vi.mocked(anchor.getBoundingClientRect).mockReturnValue(new DOMRect(400, -500, 40, 24));
+			act(() => {
+				toast().add({ title: "Copied", anchor });
+			});
+
+			await waitFor(() =>
+				expect(within(inlineRegion()).getByText("Copied").closest("[data-anchor-hidden]")).not.toBeNull(),
+			);
+			expect(screen.queryByRole("dialog", { name: "Copied" })).toBeNull();
+		});
+
+		it("shows every anchored toast, however many there are past the limit", async () => {
+			const { toast, anchor } = renderWithAnchor({ limit: 1 });
+			act(() => {
+				toast().add({ title: "Copied link", anchor });
+				toast().add({ title: "Copied code", anchor });
+			});
+
+			expect(await screen.findByRole("dialog", { name: "Copied link" })).not.toHaveAttribute(
+				"data-limited",
+			);
+			expect(screen.getByRole("dialog", { name: "Copied code" })).not.toHaveAttribute("data-limited");
+		});
+
+		it("shows the toast in the stack when the anchor is null", async () => {
+			const { toast } = renderProvider();
+			act(() => {
+				toast().add({ title: "Copied", anchor: null });
+			});
+
+			expect(await within(region()).findByText("Copied")).toBeInTheDocument();
+		});
+
+		it("lets update and close reach an anchored toast through its id", async () => {
+			const { toast, anchor } = renderWithAnchor();
+			let id = "";
+			act(() => {
+				id = toast().add({ title: "Copying", anchor });
+			});
+			await screen.findByRole("dialog", { name: "Copying" });
+
+			act(() => toast().update(id, { title: "Copied", intent: "success" }));
+			const dialog = await screen.findByRole("dialog", { name: "Copied" });
+			expect(dialog).toHaveAttribute("data-intent", "success");
+			expect(inlineRegion()).toContainElement(dialog);
+
+			act(() => toast().close(id));
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+
+		it("shows one anchored toast when its id is added again", async () => {
+			const { toast, anchor } = renderWithAnchor();
+			act(() => {
+				toast().add({ id: "copy", title: "Copied", anchor });
+			});
+			await screen.findByRole("dialog", { name: "Copied" });
+
+			act(() => {
+				toast().add({ id: "copy", title: "Copied again", anchor });
+			});
+
+			await screen.findByRole("dialog", { name: "Copied again" });
+			expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		});
+
+		it.each([
+			["from the stack to the anchor", false],
+			["from the anchor to the stack", true],
+		])("moves an id %s when it is added there", async (_, startAnchored) => {
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "sync", title: "Syncing", anchor: startAnchored ? anchor : undefined });
+			});
+			await screen.findByRole("dialog", { name: "Syncing" });
+
+			act(() => {
+				toast().add({ id: "sync", title: "Synced", anchor: startAnchored ? undefined : anchor });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Synced" });
+			expect(startAnchored ? region() : inlineRegion()).toContainElement(dialog);
+			await waitFor(() => expect(screen.queryByText("Syncing")).toBeNull());
+			expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		});
+
+		it.each([
+			["from the anchor to the stack", true],
+			["from the stack to the anchor", false],
+		])("updates the moved toast, not the closing one, after an id moves %s", async (_, startAnchored) => {
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "sync", title: "Syncing", anchor: startAnchored ? anchor : undefined });
+			});
+			await screen.findByRole("dialog", { name: "Syncing" });
+
+			act(() => {
+				toast().add({ id: "sync", title: "Still syncing", anchor: startAnchored ? undefined : anchor });
+				toast().update("sync", { title: "Synced" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Synced" });
+			expect(startAnchored ? region() : inlineRegion()).toContainElement(dialog);
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(1));
+			expect(screen.queryByText("Still syncing")).toBeNull();
+		});
+
+		it("shows the toast in the stack when the anchor is no longer in the page", async () => {
+			const { toast } = renderProvider();
+			const removed = document.createElement("button");
+			act(() => {
+				toast().add({ title: "Saved", anchor: removed });
+			});
+
+			expect(await within(region()).findByText("Saved")).toBeInTheDocument();
+		});
+
+		it("moves focus between stacked and anchored toasts with F6", async () => {
+			const user = userEvent.setup();
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ title: "Saved" });
+				toast().add({ title: "Copied", anchor });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+			await screen.findByRole("dialog", { name: "Copied" });
+
+			await user.keyboard("{F6}");
+			const first = document.activeElement;
+			expect([region(), inlineRegion()]).toContain(first);
+
+			await user.keyboard("{F6}");
+			expect(document.activeElement).not.toBe(first);
+			expect([region(), inlineRegion()]).toContain(document.activeElement);
+		});
+
+		it("closes anchored and stacked toasts together when closed with no id", async () => {
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ title: "Copied", anchor });
+				toast().add({ title: "Saved" });
+			});
+			await screen.findByRole("dialog", { name: "Copied" });
+			await screen.findByRole("dialog", { name: "Saved" });
+
+			act(() => toast().close());
+
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+		});
+
+		it("keeps a promise toast next to its anchor from loading to settled", async () => {
+			const { toast, anchor } = renderWithAnchor();
+			let resolve: () => void = () => {};
+			act(() => {
+				void toast().promise(
+					new Promise<void>((res) => {
+						resolve = res;
+					}),
+					{ anchor, side: "bottom", loading: "Saving", success: "Saved", error: "Couldn't save" },
+				);
+			});
+			const loadingToast = await screen.findByRole("dialog", { name: "Saving" });
+			expect(inlineRegion()).toContainElement(loadingToast);
+
+			await act(async () => resolve());
+
+			const settled = await screen.findByRole("dialog", { name: "Saved" });
+			expect(inlineRegion()).toContainElement(settled);
+			expect(settled.parentElement).toHaveAttribute("data-side", "bottom");
+		});
+
+		it("keeps the anchor of a promise toast that waits for the closing toast with its id", async () => {
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "save", title: "Ready to save", anchor });
+			});
+			await screen.findByRole("dialog", { name: "Ready to save" });
+
+			act(() => {
+				toast().close("save");
+				void toast().promise(Promise.resolve(), {
+					id: "save",
+					anchor,
+					side: "bottom",
+					loading: "Saving",
+					success: "Saved",
+					error: "Couldn't save",
+				});
+			});
+
+			const settled = await screen.findByRole("dialog", { name: "Saved" });
+			expect(inlineRegion()).toContainElement(settled);
+			expect(settled.parentElement).toHaveAttribute("data-side", "bottom");
 		});
 	});
 

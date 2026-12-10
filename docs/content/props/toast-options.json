@@ -64,5 +64,17 @@
     "type": "() => void",
     "description": "Called after the toast has closed and its exit animation has finished.",
     "required": false
+  },
+  {
+    "name": "anchor",
+    "type": "Element | null",
+    "description": "Element to show the toast next to, with an arrow pointing at it, instead of in the stack: for feedback about that element, like \"Copied\" beside a copy button. Hidden while the element is scrolled out of view, so keep it mounted while the toast is open. `null`, or an element no longer in the page, shows the toast in the stack. Adding an open id with or without an anchor moves its toast there; a pending promise holding that id no longer settles it.",
+    "required": false
+  },
+  {
+    "name": "side",
+    "type": "\"top\" | \"right\" | \"bottom\" | \"left\"",
+    "description": "Side of `anchor` the toast shows on. It flips to the other side when there isn't room. Default: 'top'.",
+    "required": false
   }
 ]

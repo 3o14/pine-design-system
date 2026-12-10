@@ -127,6 +127,43 @@ export function ToastPromiseDemo() {
   );
 }
 
+export function ToastAnchorDemo() {
+  const toast = useToast();
+  return (
+    <div style={row}>
+      <Button
+        variant="outline"
+        intent="neutral"
+        onClick={(event) =>
+          toast.add({
+            id: "copy-link",
+            intent: "success",
+            title: "Copied",
+            anchor: event.currentTarget,
+            timeout: 1500,
+          })
+        }
+      >
+        Copy link
+      </Button>
+      <Button
+        onClick={(event) =>
+          void toast.promise(wait(1500), {
+            id: "save",
+            anchor: event.currentTarget,
+            side: "bottom",
+            loading: "Saving",
+            success: "Saved",
+            error: "Couldn't save",
+          })
+        }
+      >
+        Save
+      </Button>
+    </div>
+  );
+}
+
 const POSITIONS: ToastPosition[] = [
   "top-left",
   "top-center",

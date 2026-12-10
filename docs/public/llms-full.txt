@@ -459,7 +459,7 @@ import { TextField } from "pine-design-system";
 
 ### Toast
 
-Brief notifications about something the app just did, such as "Changes saved", stacked in a corner of the window. They close on their own (5000 ms by default, paused while hovered or focused), can be swiped away, and are announced to screen readers: `danger` and `warning` with high priority, the other intents with low priority. Use Alert for a message that should stay visible, and Dialog when the user must respond. Add `ToastProvider` once near the app root, inside `ThemeProvider`, and show toasts with `useToast()`. For code outside React, create a manager with `createToastManager()` and pass it to `ToastProvider`'s `toastManager` prop.
+Brief notifications about something the app just did, such as "Changes saved", stacked in a corner of the window. They close on their own (5000 ms by default, paused while hovered or focused), can be swiped away, and are announced to screen readers: `danger` and `warning` with high priority, the other intents with low priority. Use Alert for a message that should stay visible, and Dialog when the user must respond. Pass `anchor` for feedback on the element the user just used, such as "Copied" beside a copy button; keep other messages, and results of actions that remove their element, in the stack. Unlike Tooltip, which describes an element on hover or focus, an anchored toast reports what just happened and is announced. Add `ToastProvider` once near the app root, inside `ThemeProvider`, and show toasts with `useToast()`. For code outside React, create a manager with `createToastManager()` and pass it to `ToastProvider`'s `toastManager` prop.
 
 ```tsx
 import { ThemeProvider, ToastProvider, useToast, Button } from "pine-design-system";
@@ -477,6 +477,7 @@ toast.promise(save(), { id: "save", loading: "Saving", success: "Saved", error: 
 const id = toast.add({ title: "Uploading", timeout: 0, action: { label: "Cancel", onClick: cancel } });
 toast.update(id, { title: "Upload failed", intent: "danger", action: null, timeout: 5000 }); // a new timeout restarts the timer
 toast.close(id); // close() with no id closes every toast
+toast.add({ id: "copy", intent: "success", title: "Copied", anchor: event.currentTarget, timeout: 1500 }); // next to the element, with an arrow; side: "top" | "right" | "bottom" | "left"
 ```
 
 `ToastProvider` props:
@@ -484,13 +485,13 @@ toast.close(id); // close() with no id closes every toast
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `position` | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | `"bottom-right"` | Where toasts stack; they swipe away toward the nearest edges. |
-| `limit` | `number` | `3` | Toasts visible at once. Older ones are hidden but their timers keep running; they come back when newer ones close only if they haven't timed out. |
+| `limit` | `number` | `3` | Stacked toasts visible at once (anchored toasts aren't counted). Older ones are hidden but their timers keep running; they come back when newer ones close only if they haven't timed out. |
 | `timeout` | `number` | `5000` | Default auto-close delay in ms; `0` keeps toasts open. |
 | `toastManager` | `ToastManager` | — | A manager from `createToastManager()`. Calls made before a provider mounts show once one does; calls made on the server are dropped. |
 | `closeLabel` | `string` | `"Dismiss"` | Accessible name of each close button. A blank value falls back to the default. |
 | `className` | `string` | — | Class for the element that holds the stack, e.g. to clear a fixed header. |
 
-Toast options (`add`; `update` takes the same without `id`, and a `timeout` there restarts the timer):
+Toast options (`add`; `update` takes the same without `id`, `anchor`, and `side`, and a `timeout` there restarts the timer; `promise` takes `id`, `anchor`, and `side` beside its states):
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -504,6 +505,8 @@ Toast options (`add`; `update` takes the same without `id`, and a `timeout` ther
 | `timeout` | `number` | provider's | Auto-close delay in ms; `0` keeps it open. |
 | `priority` | `"low" \| "high"` | by intent | `high` for danger/warning, `low` otherwise. An explicit value stays when `update` changes the intent. |
 | `onClose` / `onRemove` | `() => void` | — | Called when closing starts / after the exit animation. |
+| `anchor` | `Element \| null` | — | Shows the toast next to this element with an arrow, instead of in the stack; hidden while the element is out of view, so keep it mounted. Not counted toward `limit`. `null` or a removed element shows it in the stack. Adding an open id with or without `anchor` moves it (a pending promise on that id stops settling it). |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | `"top"` | Side of `anchor`; flips when there isn't room. |
 
 **Do**: keep toasts short, use them for feedback the user can miss without harm, and make anything an action does reachable elsewhere too. **Don't**: put the only way to do something in a toast, use a toast for errors the user must fix in a form (use Alert), or use `solid` for routine messages.
 

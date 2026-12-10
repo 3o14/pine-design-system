@@ -137,6 +137,24 @@ toast.close(id);
 
 `update` with a `timeout` restarts the timer, so a toast that waits with `timeout: 0` can close on its own once the work is done. A promise's loading toast has no timer; its settled toast uses the `timeout` of the `success` or `error` state. For work that is a promise, `promise` does this for you.
 
+### Anchor
+
+Pass an element as `anchor` to show the toast next to it, with an arrow pointing at it, instead of in the stack. Use it for feedback about that element, such as "Copied" beside a copy button. `side` picks the side of the element (`top` by default); the toast flips to the other side when there isn't room.
+
+<ComponentPreview code={`<Button
+  onClick={(event) =>
+    toast.add({ id: "copy-link", intent: "success", title: "Copied", anchor: event.currentTarget, timeout: 1500 })
+  }
+>
+  Copy link
+</Button>`}>
+  <ToastAnchorDemo />
+</ComponentPreview>
+
+An anchored toast has the same parts as one in the stack, sized to its content, and `update` and `close` reach it by id. Give a button that can be pressed again a fixed `id`, so it shows one toast however often it is pressed. Anchored toasts aren't counted toward `limit`, since each shows at its own element, and they don't swipe away. A toast is hidden while its element is scrolled out of view, so keep the element mounted while the toast is open. For work that removes the element, such as a Save button that closes its dialog, show the toast in the stack instead. `promise` takes `anchor` and `side` too, and keeps the toast next to the element from loading to settled. Adding an open id with or without an `anchor` moves its toast there, and a pending promise holding that id no longer settles it. An `anchor` of `null`, such as a ref that isn't set yet, or of an element no longer in the page, shows the toast in the stack.
+
+In the game theme the arrow is a stepped pixel tail, outlined like the toast's frame and with its back plate.
+
 ### Position
 
 `position` on `ToastProvider` sets the corner or edge where toasts stack. Toasts swipe away toward the nearest edges.
@@ -155,7 +173,7 @@ toast.close(id);
 
 ### Timeout and limit
 
-Toasts close after `timeout` milliseconds (5000 by default), set on the provider or per toast. `0` keeps a toast open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. The provider shows `limit` toasts at once (3 by default). Older ones are hidden, but their timers keep running, so they come back when newer ones close only if they haven't timed out. Give a toast the user must see `timeout: 0`.
+Toasts close after `timeout` milliseconds (5000 by default), set on the provider or per toast. `0` keeps a toast open until it is dismissed. The timer pauses while the pointer is over the toasts or focus is in them. The provider shows `limit` stacked toasts at once (3 by default). Older ones are hidden, but their timers keep running, so they come back when newer ones close only if they haven't timed out. Give a toast the user must see `timeout: 0`.
 
 ### Outside React
 
@@ -175,7 +193,7 @@ toastManager.add({ intent: "warning", title: "Session expiring" });
 
 ## Accessibility
 
-The toasts sit in a region labeled "Notifications". Screen readers announce each toast when it appears, with an urgency that follows `intent`:
+The toasts sit in a region labeled "Notifications", and anchored toasts in one labeled "Inline notifications". Screen readers announce each toast when it appears, with an urgency that follows `intent`:
 
 <DocTable
   headers={["Intent", "Priority", "Announcement"]}
@@ -188,7 +206,7 @@ The toasts sit in a region labeled "Notifications". Screen readers announce each
 
 Pass `priority` to override it; it stays when `update` changes the intent. Only `title` and `description` are announced, so put the whole message there, and give every toast at least one of them. A toast without a title is named by its description.
 
-F6 moves focus into the toasts. The close buttons are reachable once focus is in the toasts; name them with `closeLabel` on the provider. The timer pauses while focus is in the toasts, so keyboard users have time to act.
+F6 moves focus into the toasts; with stacked and anchored toasts both open, pressing it again moves to the other group. The close buttons are reachable once focus is in the toasts; name them with `closeLabel` on the provider. The timer pauses while focus is in the toasts, so keyboard users have time to act.
 
 With reduced motion turned on, toasts fade in place instead of sliding.
 
@@ -201,6 +219,25 @@ With reduced motion turned on, toasts fade in place instead of sliding.
 - **Dialog**: the user must answer before continuing.
 
 Confirm "Changes saved" with a Toast. Show form errors with an Alert. Ask "Delete this project?" with a Dialog.
+
+### Toast vs Tooltip
+
+An anchored toast looks like a [Tooltip](/components/tooltip), but they answer different questions.
+
+- **Tooltip**: what an element is or does, such as "Copy link" on an icon button. It shows on hover or focus, hides when the pointer or focus leaves, and is read as the element's description. Touch screens rarely show it.
+- **Anchored toast**: what just happened, such as "Copied" after the button is pressed. Your code shows it, it stays until its timeout or until it is closed, and screen readers announce it when it appears.
+
+One button can have both: the tooltip names it, and the toast confirms the press. Don't put "Copied" in a tooltip, since touch and screen reader users won't get it, and don't put a description in a toast, since no one can see it before pressing.
+
+### Anchored or stacked
+
+Anchor a toast when the message is about the element the user just used: the toast shows where they are already looking. Keep it in the stack otherwise.
+
+- **Anchor**: small, immediate results on one element, such as copying a link, liking a post, or adding an item to a cart.
+- **Stack**: messages not tied to an element, such as a finished background upload or an expiring session, and results of actions that remove their element, such as a Save button that closes its dialog.
+- **Neither**: an error the user must fix or a task they must do. Use an [Alert](/components/alert), or a toast with `timeout: 0`.
+
+Anchored toasts cover what is next to their element, so in dense tables and forms keep them short and their timeout brief.
 
 ### Writing
 

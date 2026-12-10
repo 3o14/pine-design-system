@@ -10,4 +10,5 @@ export type {
 	ToastIntent,
 	ToastVariant,
 	ToastPriority,
+	ToastSide,
 } from "./toastManager";

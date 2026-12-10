@@ -14,12 +14,13 @@ describe("createToastManager on the server", () => {
 		expect(manager.promise(pending, { loading: "Saving", success: "Saved", error: "Failed" })).toBe(
 			pending,
 		);
+		expect(manager.add({ title: "Copied", anchor: {} as Element })).toMatch(/^pine-toast-/);
 
 		// Nothing was queued: attaching sends no calls to Base UI.
 		const handle = getManagerHandle(manager);
 		if (!handle) throw new Error("No handle");
-		const spies = (["add", "update", "close", "promise"] as const).map((method) =>
-			vi.spyOn(handle.base, method),
+		const spies = [handle.stacked.base, handle.anchored.base].flatMap((base) =>
+			(["add", "update", "close", "promise"] as const).map((method) => vi.spyOn(base, method)),
 		);
 		handle.attach({});
 		spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
