@@ -41,13 +41,11 @@ const SWIPE_DIRECTIONS: Record<ToastPosition, SwipeDirection[]> = {
 
 const DEFAULT_CLOSE_LABEL = "Dismiss";
 
-interface ToastItemProps {
-	toast: ToastObject;
-	position: ToastPosition;
-	closeLabel: string;
-}
+/** Space between an anchored toast's arrow tip and its anchor. */
+const ANCHOR_OFFSET = 8;
 
-const ToastItem = ({ toast, position, closeLabel }: ToastItemProps) => {
+/** The parts of a toast inside its root, the same in the stack and next to an anchor. */
+const useToastParts = (toast: ToastObject, closeLabel: string) => {
 	const { close } = BaseToast.useToastManager();
 	const { intent, variant, icon, action, loading } = getToastData(toast);
 	const descriptionId = React.useId();
@@ -74,13 +72,45 @@ const ToastItem = ({ toast, position, closeLabel }: ToastItemProps) => {
 		if (!event.defaultPrevented) close(toast.id);
 	};
 
+	const rootProps = { toast, "data-intent": intent, "data-variant": variant, ...labelProps };
+	const body = (contentClassName: string) => (
+		<BaseToast.Content className={contentClassName}>
+			{isRenderable(iconElement) && <span className={styles.icon}>{iconElement}</span>}
+			<div className={styles.text}>
+				{hasTitle && (
+					<BaseToast.Title className={styles.title}>{toast.title}</BaseToast.Title>
+				)}
+				{hasDescription && (
+					<BaseToast.Description id={descriptionId} className={styles.description}>
+						{toast.description}
+					</BaseToast.Description>
+				)}
+				{action && (
+					<BaseToast.Action className={styles.action} onClick={handleAction}>
+						{action.label}
+					</BaseToast.Action>
+				)}
+			</div>
+			<BaseToast.Close className={styles.closeButton} aria-label={closeLabel}>
+				<CloseIcon />
+			</BaseToast.Close>
+		</BaseToast.Content>
+	);
+	return { intent, variant, rootProps, body };
+};
+
+interface ToastItemProps {
+	toast: ToastObject;
+	position: ToastPosition;
+	closeLabel: string;
+}
+
+const ToastItem = ({ toast, position, closeLabel }: ToastItemProps) => {
+	const { intent, variant, rootProps, body } = useToastParts(toast, closeLabel);
 	return (
 		<BaseToast.Root
-			toast={toast}
+			{...rootProps}
 			swipeDirection={SWIPE_DIRECTIONS[position]}
-			data-intent={intent}
-			data-variant={variant}
-			{...labelProps}
 			className={styles.root({
 				intent,
 				variant,
@@ -88,29 +118,50 @@ const ToastItem = ({ toast, position, closeLabel }: ToastItemProps) => {
 			})}
 		>
 			<span className={styles.texture} aria-hidden="true" />
-			<BaseToast.Content className={styles.content}>
-				{isRenderable(iconElement) && <span className={styles.icon}>{iconElement}</span>}
-				<div className={styles.text}>
-					{hasTitle && (
-						<BaseToast.Title className={styles.title}>{toast.title}</BaseToast.Title>
-					)}
-					{hasDescription && (
-						<BaseToast.Description id={descriptionId} className={styles.description}>
-							{toast.description}
-						</BaseToast.Description>
-					)}
-					{action && (
-						<BaseToast.Action className={styles.action} onClick={handleAction}>
-							{action.label}
-						</BaseToast.Action>
-					)}
-				</div>
-				<BaseToast.Close className={styles.closeButton} aria-label={closeLabel}>
-					<CloseIcon />
-				</BaseToast.Close>
-			</BaseToast.Content>
+			{body(styles.content)}
 		</BaseToast.Root>
 	);
+};
+
+interface AnchoredToastItemProps {
+	toast: ToastObject;
+	closeLabel: string;
+}
+
+/** A toast next to its anchor, with an arrow pointing at it. It doesn't swipe away. */
+const AnchoredToastItem = ({ toast, closeLabel }: AnchoredToastItemProps) => {
+	const { intent, variant, rootProps, body } = useToastParts(toast, closeLabel);
+	return (
+		<BaseToast.Positioner
+			toast={toast}
+			sideOffset={ANCHOR_OFFSET}
+			className={styles.anchoredPositioner}
+		>
+			<BaseToast.Root
+				{...rootProps}
+				swipeDirection={[]}
+				className={styles.anchoredRoot({ intent, variant })}
+			>
+				<BaseToast.Arrow className={styles.arrow} />
+				<span className={styles.anchoredTexture} aria-hidden="true" />
+				{body(styles.anchoredContent)}
+			</BaseToast.Root>
+		</BaseToast.Positioner>
+	);
+};
+
+/** Keeps the manager's copy of the toasts a provider renders up to date. */
+const useRenderedToasts = (view: { current: readonly ToastObject[] } | undefined) => {
+	const { toasts } = BaseToast.useToastManager();
+	// The manager reads the rendered toasts from here, for promise toasts and `close()`.
+	useIsomorphicLayoutEffect(() => {
+		if (!view) return;
+		view.current = toasts;
+		return () => {
+			if (view.current === toasts) view.current = [];
+		};
+	}, [view, toasts]);
+	return toasts;
 };
 
 interface ToastViewportProps {
@@ -128,18 +179,8 @@ const ToastViewport = ({
 	className,
 	viewportRef,
 }: ToastViewportProps) => {
-	const { toasts } = BaseToast.useToastManager();
+	const toasts = useRenderedToasts(getManagerHandle(toastManager)?.stacked.toasts);
 	const portalThemeProps = usePortalThemeProps();
-
-	// The manager reads the rendered toasts from here, for promise toasts and `close()`.
-	useIsomorphicLayoutEffect(() => {
-		const handle = getManagerHandle(toastManager);
-		if (!handle) return;
-		handle.toasts.current = toasts;
-		return () => {
-			if (handle.toasts.current === toasts) handle.toasts.current = [];
-		};
-	}, [toastManager, toasts]);
 
 	return (
 		<BaseToast.Portal
@@ -158,15 +199,40 @@ const ToastViewport = ({
 	);
 };
 
+interface AnchoredToastViewportProps {
+	closeLabel: string;
+	toastManager: ToastManager;
+}
+
+const AnchoredToastViewport = ({ closeLabel, toastManager }: AnchoredToastViewportProps) => {
+	const toasts = useRenderedToasts(getManagerHandle(toastManager)?.anchored.toasts);
+	const portalThemeProps = usePortalThemeProps();
+
+	return (
+		<BaseToast.Portal
+			{...portalThemeProps}
+			className={clsx(portalThemeProps.className, styles.portal)}
+		>
+			{/* Named apart from the stack's "Notifications", since landmarks need distinct names. */}
+			<BaseToast.Viewport aria-label="Inline notifications" className={styles.anchoredViewport}>
+				{toasts.map((toast) => (
+					<AnchoredToastItem key={toast.id} toast={toast} closeLabel={closeLabel} />
+				))}
+			</BaseToast.Viewport>
+		</BaseToast.Portal>
+	);
+};
+
 export interface ToastProviderProps {
 	/** The app, or the part of it that shows toasts. */
 	children?: React.ReactNode;
 	/** Corner or edge of the window where toasts stack. Default: 'bottom-right'. */
 	position?: ToastPosition;
 	/**
-	 * How many toasts are visible at once. Older toasts past the limit are hidden, but
-	 * their timers keep running: they come back when newer ones close only if they haven't
-	 * timed out. Give a toast that must be seen `timeout: 0`. Default: 3.
+	 * How many stacked toasts are visible at once; toasts next to an anchor aren't counted.
+	 * Older toasts past the limit are hidden, but their timers keep running: they come back
+	 * when newer ones close only if they haven't timed out. Give a toast that must be seen
+	 * `timeout: 0`. Default: 3.
 	 */
 	limit?: number;
 	/**
@@ -226,8 +292,9 @@ export const ToastProvider = React.forwardRef<HTMLDivElement, ToastProviderProps
 	// Identifies this provider's Base UI state, which a StrictMode effect re-run keeps.
 	const [providerToken] = React.useState(() => ({}));
 
-	// Runs after `BaseToast.Provider`, a child, has subscribed to the manager in its own
-	// effect, so the calls queued until now (such as a toast shown on mount) reach it.
+	// Runs after the `BaseToast.Provider`s, children, have subscribed to their managers in
+	// their own effects, so the calls queued until now (such as a toast shown on mount)
+	// reach them.
 	React.useEffect(() => {
 		if (!handle) return;
 		handle.attach(providerToken);
@@ -244,7 +311,7 @@ export const ToastProvider = React.forwardRef<HTMLDivElement, ToastProviderProps
 
 	return (
 		<ToastManagerContext.Provider value={manager}>
-			<BaseToast.Provider limit={limit} timeout={timeout} toastManager={handle?.base}>
+			<BaseToast.Provider limit={limit} timeout={timeout} toastManager={handle?.stacked.base}>
 				{children}
 				<ToastViewport
 					position={position}
@@ -253,6 +320,17 @@ export const ToastProvider = React.forwardRef<HTMLDivElement, ToastProviderProps
 					className={className}
 					viewportRef={ref}
 				/>
+			</BaseToast.Provider>
+			{/*
+			 * Base UI lays out a provider's toasts as one stack, so anchored ones get their own.
+			 * Each shows at its own anchor, so none is hidden for being past the stack's limit.
+			 */}
+			<BaseToast.Provider
+				limit={Number.MAX_SAFE_INTEGER}
+				timeout={timeout}
+				toastManager={handle?.anchored.base}
+			>
+				<AnchoredToastViewport closeLabel={resolvedCloseLabel} toastManager={manager} />
 			</BaseToast.Provider>
 		</ToastManagerContext.Provider>
 	);

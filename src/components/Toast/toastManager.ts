@@ -4,6 +4,7 @@ import type { ColorIntent } from "@/tokens";
 import { isRenderable } from "../shared/isRenderable";
 
 export type ToastIntent = ColorIntent;
+export type ToastSide = "top" | "right" | "bottom" | "left";
 export type ToastVariant = "surface" | "solid";
 export type ToastPriority = "low" | "high";
 
@@ -73,21 +74,35 @@ export interface ToastOptions {
 	onClose?: () => void;
 	/** Called after the toast has closed and its exit animation has finished. */
 	onRemove?: () => void;
+	/**
+	 * Element to show the toast next to, with an arrow pointing at it, instead of in the
+	 * stack: for feedback about that element, like "Copied" beside a copy button. Hidden
+	 * while the element is scrolled out of view. `null` shows the toast in the stack.
+	 */
+	anchor?: Element | null;
+	/**
+	 * Side of `anchor` the toast shows on. It flips to the other side when there isn't room.
+	 * Default: 'top'.
+	 */
+	side?: ToastSide;
 }
 
 /**
  * Options for `update`. `action: null` removes the button, and `timeout` restarts the timer
  * with the new value.
  */
-export type ToastUpdateOptions = Omit<ToastOptions, "id" | "action"> & {
+export type ToastUpdateOptions = Omit<ToastOptions, "id" | "action" | "anchor" | "side"> & {
 	action?: ToastAction | null;
 };
 
 /** Everything `add`, `update`, and the promise states can set. */
 type ToastFields = Omit<ToastOptions, "id" | "action"> & { action?: ToastAction | null };
 
-/** A promise state: a title, or full options. */
-type ToastPromiseState = string | Omit<ToastOptions, "id">;
+/** Where a toast shows: next to an anchor, or in the stack. */
+type ToastPlacement = Pick<ToastOptions, "anchor" | "side">;
+
+/** A promise state: a title, or full options. The toast stays where the promise put it. */
+type ToastPromiseState = string | Omit<ToastOptions, "id" | "anchor" | "side">;
 
 export interface ToastPromiseOptions<Value> {
 	/**
@@ -97,6 +112,10 @@ export interface ToastPromiseOptions<Value> {
 	 * the toast over, and this one no longer settles it; so does `close`.
 	 */
 	id?: string;
+	/** Element to show the toast next to, from loading to settled. See `ToastOptions.anchor`. */
+	anchor?: Element | null;
+	/** Side of `anchor` the toast shows on. Default: 'top'. */
+	side?: ToastSide;
 	/** Shown while the promise is pending, with a spinner and no timeout. */
 	loading: ToastPromiseState;
 	/**
@@ -186,11 +205,14 @@ const toBaseOptions = (options: ToastFields, prev: ToastData, isNew: boolean) =>
 			onClose: options.onClose,
 			onRemove: options.onRemove,
 		}),
+		...(options.anchor && {
+			positionerProps: { anchor: options.anchor, side: options.side ?? "top" },
+		}),
 		data,
 	};
 };
 
-const toOptions = (state: ToastPromiseState): Omit<ToastOptions, "id"> =>
+const toOptions = (state: ToastPromiseState): Omit<ToastOptions, "id" | "anchor" | "side"> =>
 	typeof state === "string" ? { title: state } : state;
 
 const resolveState = <Arg>(
@@ -203,10 +225,18 @@ const generateId = () => `pine-toast-${++lastId}`;
 
 type BaseManager = ReturnType<typeof BaseToast.createToastManager>;
 
-interface ManagerHandle {
+/** One Base UI manager, and the toasts its provider renders. */
+interface CoreView {
 	base: BaseManager;
 	/** The toasts the provider renders, for `close()` and updates of toasts it didn't add. */
 	toasts: { current: readonly ToastObject[] };
+}
+
+interface ManagerHandle {
+	/** The toasts in the stack. */
+	stacked: CoreView;
+	/** The toasts shown next to an anchor, which Base UI renders in a provider of their own. */
+	anchored: CoreView;
 	/**
 	 * Attaches a provider: runs the calls made before one subscribed, then the rest directly.
 	 * `token` identifies the provider instance, whose Base UI state outlives a StrictMode
@@ -224,9 +254,7 @@ export const getManagerHandle = (manager: ToastManager): ManagerHandle | undefin
 	handles.get(manager);
 
 /**
- * Creates a toast manager for showing toasts from outside React components, such as an
- * API client or a store. Pass it to one `ToastProvider`'s `toastManager` prop; its toasts
- * show in that provider, and `useToast` there returns the same manager.
+ * Drives one Base UI manager: the stack, or the toasts shown next to an anchor.
  *
  * Base UI's manager sends each call to the provider that subscribed to it, and drops
  * calls made while none has. Its provider subscribes in an effect, after the effects of
@@ -247,9 +275,9 @@ export const getManagerHandle = (manager: ToastManager): ManagerHandle | undefin
  * while it closes would update the leaving toast, so that add waits in `pendingAdds`
  * until the toast is removed. `update` and `close` of that id apply to the waiting add.
  */
-export const createToastManager = (): ToastManager => {
+const createCore = () => {
 	const base = BaseToast.createToastManager();
-	const toasts: ManagerHandle["toasts"] = { current: [] };
+	const toasts: CoreView["toasts"] = { current: [] };
 	const records = new Map<string, ToastData>();
 	const closingIds = new Set<string>();
 	const sent = new Map<string, "open" | "closing">();
@@ -394,7 +422,7 @@ export const createToastManager = (): ToastManager => {
 		return id;
 	};
 
-	const manager: ToastManager = {
+	const manager: Omit<ToastManager, "promise"> = {
 		add: (options) => addToast(options, false, null),
 
 		update: (id, options) => {
@@ -440,96 +468,109 @@ export const createToastManager = (): ToastManager => {
 				});
 			});
 		},
+	};
 
-		promise: (promise, { id: givenId, loading, success, error }) => {
-			if (isServer) return promise;
-			// Added and updated here rather than through Base UI's promise, whose loading toast
-			// takes no id: the id is Pine's, so `update` and `close()` reach the toast at once.
-			const loadingOptions = toOptions(loading);
-			const loadingData: ToastData = {
-				...DEFAULT_DATA,
-				variant: loadingOptions.variant ?? DEFAULT_DATA.variant,
-				loading: true,
-			};
-			const owner = {};
-			const id = addToast({ ...loadingOptions, id: givenId }, true, owner);
-			const owns = () => owners.get(id) === owner;
+	const promiseToast = <Value>(
+		promise: Promise<Value>,
+		{ id: givenId, loading, success, error }: Omit<ToastPromiseOptions<Value>, "anchor" | "side">,
+		placement: ToastPlacement,
+	): Promise<Value> => {
+		if (isServer) return promise;
+		// Added and updated here rather than through Base UI's promise, whose loading toast
+		// takes no id: the id is Pine's, so `update` and `close()` reach the toast at once.
+		const loadingOptions = toOptions(loading);
+		const loadingData: ToastData = {
+			...DEFAULT_DATA,
+			variant: loadingOptions.variant ?? DEFAULT_DATA.variant,
+			loading: true,
+		};
+		const owner = {};
+		const id = addToast({ ...loadingOptions, ...placement, id: givenId }, true, owner);
+		const owns = () => owners.get(id) === owner;
 
-			// The settled toast keeps the loading toast's variant, and starts over for the
-			// rest. Base UI copies fields left out from the loading toast, so the text is
-			// cleared explicitly. An update of a toast already closing is ignored, so a
-			// dismissed loading toast stays closed.
-			const settle = (state: ToastFields, intent: ToastIntent, type: "success" | "error") => {
-				if (!owns()) return;
-				// A loading toast still waiting for its id's old toast to close is shown settled.
-				const settlePendingAdd = () => {
-					const pendingAdd = pendingAdds.get(id);
-					if (!pendingAdd?.loading) return false;
-					pendingAdd.options = {
-						variant: loadingData.variant,
-						intent,
-						...state,
-						action: state.action ?? undefined,
-					};
-					pendingAdd.loading = false;
-					owners.delete(id);
-					return true;
+		// The settled toast keeps the loading toast's variant, and starts over for the
+		// rest. Base UI copies fields left out from the loading toast, so the text is
+		// cleared explicitly. An update of a toast already closing is ignored, so a
+		// dismissed loading toast stays closed.
+		const settle = (state: ToastFields, intent: ToastIntent, type: "success" | "error") => {
+			if (!owns()) return;
+			// A loading toast still waiting for its id's old toast to close is shown settled.
+			const settlePendingAdd = () => {
+				const pendingAdd = pendingAdds.get(id);
+				if (!pendingAdd?.loading) return false;
+				pendingAdd.options = {
+					...placement,
+					variant: loadingData.variant,
+					intent,
+					...state,
+					action: state.action ?? undefined,
 				};
+				pendingAdd.loading = false;
+				owners.delete(id);
+				return true;
+			};
+			if (settlePendingAdd()) return;
+			const options = toBaseOptions(state, { ...loadingData, intent, loading: false }, true);
+			if (records.has(id)) records.set(id, options.data);
+			send(() => {
+				if (!owns()) return;
+				// The queued loading add may have started waiting since the promise settled.
 				if (settlePendingAdd()) return;
-				const options = toBaseOptions(state, { ...loadingData, intent, loading: false }, true);
-				if (records.has(id)) records.set(id, options.data);
-				send(() => {
-					if (!owns()) return;
-					// The queued loading add may have started waiting since the promise settled.
-					if (settlePendingAdd()) return;
-					owners.delete(id);
-					// Not once the loading toast is closing or gone, so a dismissed one stays closed.
-					if (sent.get(id) !== "open") return;
-					base.update(id, {
-						title: null,
-						description: null,
-						...options,
-						type,
-						// Set even when undefined, so the loading toast's timeout doesn't carry over.
-						timeout: state.timeout,
-						onClose: closing(id, state.onClose),
-						onRemove: removing(id, state.onRemove),
-					});
+				owners.delete(id);
+				// Not once the loading toast is closing or gone, so a dismissed one stays closed.
+				if (sent.get(id) !== "open") return;
+				base.update(id, {
+					title: null,
+					description: null,
+					...options,
+					type,
+					// Set even when undefined, so the loading toast's timeout doesn't carry over.
+					timeout: state.timeout,
+					onClose: closing(id, state.onClose),
+					onRemove: removing(id, state.onRemove),
 				});
-			};
-			// A `success` or `error` callback that throws closes the spinner rather than leave it.
-			const settleWith = <Arg>(
-				state: ToastPromiseState | ((arg: Arg) => ToastPromiseState),
-				arg: Arg,
-				intent: ToastIntent,
-				type: "success" | "error",
-			) => {
-				let resolved: Omit<ToastOptions, "id">;
-				try {
-					resolved = resolveState(state, arg);
-				} catch (failure) {
-					console.error(`[pine-ui-kit] The toast.promise ${type} callback threw.`, failure);
-					if (owns()) manager.close(id);
-					return;
-				}
-				settle(resolved, intent, type);
-			};
-			promise.then(
-				(value) => settleWith(success, value, "success", "success"),
-				(reason: unknown) => settleWith(error, reason, "danger", "error"),
-			);
-			return promise;
-		},
+			});
+		};
+		// A `success` or `error` callback that throws closes the spinner rather than leave it.
+		const settleWith = <Arg>(
+			state: ToastPromiseState | ((arg: Arg) => ToastPromiseState),
+			arg: Arg,
+			intent: ToastIntent,
+			type: "success" | "error",
+		) => {
+			let resolved: Omit<ToastOptions, "id">;
+			try {
+				resolved = resolveState(state, arg);
+			} catch (failure) {
+				console.error(`[pine-ui-kit] The toast.promise ${type} callback threw.`, failure);
+				if (owns()) manager.close(id);
+				return;
+			}
+			settle(resolved, intent, type);
+		};
+		promise.then(
+			(value) => settleWith(success, value, "success", "success"),
+			(reason: unknown) => settleWith(error, reason, "danger", "error"),
+		);
+		return promise;
 	};
 
 	// Counted, so one of several providers unmounting doesn't cut off the others.
 	let attached = 0;
 	// The provider that detached last, whose toasts are still held if it attaches again.
 	let detachedToken: object | null = null;
-	handles.set(manager, {
+	return {
+		manager,
+		promise: promiseToast,
 		base,
 		toasts,
-		attach: (token) => {
+		/** Whether this core has a toast with the id: shown, closing, waiting, or queued. */
+		holds: (id: string) =>
+			records.has(id) ||
+			sent.has(id) ||
+			pendingAdds.has(id) ||
+			toasts.current.some((toast) => toast.id === id),
+		attach: (token: object) => {
 			attached += 1;
 			if (attached > 1) return;
 			if (token !== detachedToken) {
@@ -544,7 +585,7 @@ export const createToastManager = (): ToastManager => {
 			queue = null;
 			pending.forEach((call) => call());
 		},
-		detach: (token) => {
+		detach: (token: object) => {
 			attached -= 1;
 			if (attached > 0) return;
 			detachedToken = token;
@@ -553,6 +594,57 @@ export const createToastManager = (): ToastManager => {
 			// toast is checked against `sent` when they are sent.
 			records.clear();
 			closingIds.clear();
+		},
+	};
+};
+
+/**
+ * Creates a toast manager for showing toasts from outside React components, such as an
+ * API client or a store. Pass it to one `ToastProvider`'s `toastManager` prop; its toasts
+ * show in that provider, and `useToast` there returns the same manager.
+ *
+ * Toasts with an `anchor` go to a Base UI manager of their own, since Base UI lays out
+ * every toast of a provider as one stack. An id lives in one of the two at a time: adding
+ * it to the other closes it where it was.
+ */
+export const createToastManager = (): ToastManager => {
+	const stacked = createCore();
+	const anchored = createCore();
+	const coreFor = (anchor: Element | null | undefined) => (anchor ? anchored : stacked);
+	/** Closes the id in the other core, so the toast moves rather than shows twice. */
+	const moveTo = (core: typeof stacked, id: string | undefined) => {
+		const other = core === anchored ? stacked : anchored;
+		if (id && other.holds(id)) other.manager.close(id);
+	};
+
+	const manager: ToastManager = {
+		add: ({ anchor, side, ...options }) => {
+			const core = coreFor(anchor);
+			moveTo(core, options.id);
+			return core.manager.add(anchor ? { ...options, anchor, side } : options);
+		},
+		update: (id, options) => (anchored.holds(id) ? anchored : stacked).manager.update(id, options),
+		close: (id) => {
+			stacked.manager.close(id);
+			anchored.manager.close(id);
+		},
+		promise: (promise, { anchor, side, ...options }) => {
+			const core = coreFor(anchor);
+			moveTo(core, options.id);
+			return core.promise(promise, options, anchor ? { anchor, side } : {});
+		},
+	};
+
+	handles.set(manager, {
+		stacked: { base: stacked.base, toasts: stacked.toasts },
+		anchored: { base: anchored.base, toasts: anchored.toasts },
+		attach: (token) => {
+			stacked.attach(token);
+			anchored.attach(token);
+		},
+		detach: (token) => {
+			stacked.detach(token);
+			anchored.detach(token);
 		},
 	});
 	return manager;

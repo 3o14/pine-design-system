@@ -25,7 +25,8 @@ import {
 
 /**
  * Marks the toast portal element, which carries the theme class. Theme overrides are
- * scoped to it: portal > viewport > toast.
+ * scoped to it: portal > viewport > toast in the stack, and portal > viewport > positioner
+ * > toast next to an anchor.
  */
 export const portal = style({});
 
@@ -41,6 +42,9 @@ const collapsedHeight = createVar();
 const direction = createVar();
 /** Color of the description, which is quieter than the title on the surface variant. */
 const descriptionColor = createVar();
+/** Fill and edge of an anchored toast's arrow, matching the toast's background and border. */
+const arrowFill = createVar();
+const arrowEdge = createVar();
 
 /** Height of the first text line. The icon and the close button are centered in it. */
 const firstLineHeight = `calc(${themeContract.typography.fontSize.medium} * ${themeContract.typography.lineHeight.medium})`;
@@ -130,7 +134,11 @@ const INTENTS: ColorIntent[] = [
  * On the surface variant only the icon takes the intent color, so a stack of toasts stays
  * calm. `foreground` is the intent color that stays readable on the page background.
  */
-const createIntentStyle = (variant: ToastStyleVariant, intent: ColorIntent) => {
+const createIntentStyle = (
+	variant: ToastStyleVariant,
+	intent: ColorIntent,
+	crayonShell: string,
+) => {
 	const color = themeContract.color[intent];
 
 	if (variant === "solid") {
@@ -140,12 +148,14 @@ const createIntentStyle = (variant: ToastStyleVariant, intent: ColorIntent) => {
 			color: color.text,
 			vars: {
 				[descriptionColor]: color.text,
+				[arrowFill]: color.surface,
+				[arrowEdge]: color.surface,
 				// Inverted on the filled background so the icon stays visible.
 				[intentIconShapeColor]: color.text,
 				[intentIconGlyphColor]: color.surface,
 			},
 			selectors: {
-				[crayonToast("::before")]: createCrayonBeforeStyle(color.surface, color.border),
+				[crayonShell]: createCrayonBeforeStyle(color.surface, color.border),
 			} satisfies SelectorMap,
 		};
 	}
@@ -294,7 +304,7 @@ export const root = recipe({
 	compoundVariants: (["surface", "solid"] as const).flatMap((variant) =>
 		INTENTS.map((intent) => ({
 			variants: { variant, intent },
-			style: createIntentStyle(variant, intent),
+			style: createIntentStyle(variant, intent, crayonToast("::before")),
 		})),
 	),
 
@@ -421,5 +431,180 @@ export const closeButton = style({
 	":focus-visible": {
 		outline: "2px solid currentColor",
 		outlineOffset: "1px",
+	},
+});
+
+/** Holds the anchored toasts. Each one is placed by its own positioner. */
+export const anchoredViewport = style({
+	outline: "none",
+});
+
+export const anchoredPositioner = style({
+	zIndex: zIndex.toast,
+	selectors: {
+		// The anchor is scrolled out of view, so the arrow would point at nothing.
+		"&[data-anchor-hidden]": { visibility: "hidden" },
+	},
+});
+
+// The toast sits in its positioner, in the viewport, in the portal that carries the theme.
+const anchoredParents = `> :where(.${anchoredViewport}) > :where(.${anchoredPositioner}) >`;
+const anchoredPath = `${anchoredParents} &`;
+const gameAnchoredToast = themeSelector(gameThemes, anchoredPath, portal);
+const crayonAnchoredToast = (pseudo = "") =>
+	themeSelector(crayonThemes, `${anchoredPath}${pseudo}`, portal);
+
+const anchoredRootBase = style({
+	vars: {
+		[descriptionColor]: themeContract.color.surface.textMuted,
+		[arrowFill]: themeContract.color.surface.background,
+		[arrowEdge]: themeContract.color.surface.outline,
+	},
+	position: "relative",
+	boxSizing: "border-box",
+	width: "max-content",
+	maxWidth: `min(320px, calc(100vw - 2 * ${themeContract.spacing.md}))`,
+	backgroundColor: themeContract.color.surface.background,
+	border: `1px solid ${themeContract.color.surface.outline}`,
+	borderRadius: themeContract.radius.medium,
+	boxShadow: themeContract.shadow.medium,
+	color: themeContract.color.surface.text,
+	fontFamily: themeContract.typography.fontFamily.sans,
+	fontSize: themeContract.typography.fontSize.medium,
+	lineHeight: themeContract.typography.lineHeight.medium,
+	// Grows out of the arrow, which points at the anchor.
+	transformOrigin: "var(--transform-origin)",
+	transition: "opacity 150ms ease, transform 150ms ease",
+	selectors: {
+		"&[data-starting-style], &[data-ending-style]": {
+			opacity: 0,
+			transform: "scale(0.95)",
+		},
+		"&:focus-visible": {
+			outline: `2px solid ${themeContract.color.primary.foreground}`,
+			outlineOffset: "2px",
+		},
+		[gameAnchoredToast]: {
+			vars: pixelRoundedVars.medium.vars,
+			...createGameFrame(themeContract.shadow.pixelColor),
+			borderRadius: 0,
+			// The frame and its back plate reach past the box, so keep them off the anchor.
+			margin: `calc(2 * ${PIXEL})`,
+		},
+		[crayonAnchoredToast()]: {
+			...createCrayonBaseStyle(),
+			position: "relative",
+			borderColor: "transparent",
+			boxShadow: "none",
+		},
+		[crayonAnchoredToast("::before")]: {
+			...createCrayonBeforeBaseStyle(),
+			...createCrayonBeforeStyle(
+				themeContract.color.surface.background,
+				themeContract.color.surface.outline,
+			),
+		},
+	},
+	"@media": {
+		"(prefers-reduced-motion: reduce)": {
+			transition: "opacity 150ms ease",
+		},
+	},
+});
+
+/** A toast next to its anchor: as wide as its content, with an arrow pointing at the anchor. */
+export const anchoredRoot = recipe({
+	base: anchoredRootBase,
+	variants: {
+		variant: {
+			surface: {},
+			solid: {},
+		},
+		intent: {
+			primary: {},
+			secondary: {},
+			success: {},
+			warning: {},
+			danger: {},
+			neutral: {},
+		},
+	},
+	compoundVariants: (["surface", "solid"] as const).flatMap((variant) =>
+		INTENTS.map((intent) => ({
+			variants: { variant, intent },
+			style: createIntentStyle(variant, intent, crayonAnchoredToast("::before")),
+		})),
+	),
+	defaultVariants: {
+		variant: "surface",
+		intent: "primary",
+	},
+});
+
+export type ToastAnchoredRootVariants = NonNullable<RecipeVariants<typeof anchoredRoot>>;
+
+export const anchoredContent = style({
+	position: "relative",
+	zIndex: 1,
+	display: "flex",
+	alignItems: "flex-start",
+	gap: themeContract.spacing.sm,
+	padding: `${themeContract.spacing.sm} ${themeContract.spacing.md}`,
+});
+
+/** Crayon texture of an anchored toast, drawn above the shell like the stack's. */
+export const anchoredTexture = style({
+	display: "none",
+	selectors: {
+		[themeSelector(
+			crayonThemes,
+			`${anchoredParents} :where(.${anchoredRootBase}) > &`,
+			portal,
+		)]: {
+			...createCrayonAfterStyle(),
+			display: "block",
+		},
+	},
+});
+
+/**
+ * A square turned 45 degrees, half inside the toast. Base UI centers it along the edge;
+ * the offset from the edge and the two outer borders depend on the side.
+ */
+export const arrow = style({
+	boxSizing: "border-box",
+	width: "10px",
+	height: "10px",
+	backgroundColor: arrowFill,
+	transform: "rotate(45deg)",
+	selectors: {
+		"&[data-side='top']": {
+			bottom: "-5px",
+			borderRight: `1px solid ${arrowEdge}`,
+			borderBottom: `1px solid ${arrowEdge}`,
+		},
+		"&[data-side='bottom']": {
+			top: "-5px",
+			borderTop: `1px solid ${arrowEdge}`,
+			borderLeft: `1px solid ${arrowEdge}`,
+		},
+		"&[data-side='left']": {
+			right: "-5px",
+			borderTop: `1px solid ${arrowEdge}`,
+			borderRight: `1px solid ${arrowEdge}`,
+		},
+		"&[data-side='right']": {
+			left: "-5px",
+			borderBottom: `1px solid ${arrowEdge}`,
+			borderLeft: `1px solid ${arrowEdge}`,
+		},
+		// The pixel frame has no diagonal edges, as the game theme's tooltip has no arrow.
+		[themeSelector(
+			gameThemes,
+			`${anchoredParents} :where(.${anchoredRootBase}) > &`,
+			portal,
+		)]: {
+			display: "none",
+		},
 	},
 });

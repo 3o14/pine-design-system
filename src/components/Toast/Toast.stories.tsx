@@ -6,6 +6,7 @@ import {
 	createToastManager,
 	useToast,
 	type ToastIntent,
+	type ToastSide,
 	type ToastVariant,
 } from "./toastManager";
 
@@ -284,6 +285,70 @@ const PositionPicker = (props: Omit<ToastProviderProps, "children">) => {
 /** Toasts stack at the chosen corner and swipe away toward the nearest edges. */
 export const Positions: Story = {
 	render: (args) => <PositionPicker {...providerProps(args)} />,
+};
+
+const SIDES = ["top", "right", "bottom", "left"] as const satisfies readonly ToastSide[];
+
+const AnchoredDemo = ({ intent, variant }: { intent: ToastIntent; variant: ToastVariant }) => {
+	const toast = useToast();
+	return (
+		// Room around each button for its toast, on whichever side it shows.
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "flex-start",
+				gap: "96px",
+				padding: "64px 176px",
+			}}
+		>
+			{SIDES.map((side) => (
+				<Button
+					key={side}
+					variant="outline"
+					onClick={(event) =>
+						toast.add({
+							// One toast per button, however often it is pressed.
+							id: `copy-${side}`,
+							title: "Copied",
+							intent,
+							variant,
+							anchor: event.currentTarget,
+							side,
+							timeout: 1500,
+						})
+					}
+				>
+					Copy ({side})
+				</Button>
+			))}
+			<Button
+				onClick={(event) =>
+					void toast.promise(wait(1500), {
+						anchor: event.currentTarget,
+						side: "bottom",
+						loading: { title: "Saving", variant },
+						success: "Saved",
+						error: "Couldn't save",
+					})
+				}
+			>
+				Save
+			</Button>
+		</div>
+	);
+};
+
+/**
+ * A toast next to the element it is about, like "Copied" beside a copy button, with an
+ * arrow pointing at it. It flips to the other side when there isn't room.
+ */
+export const Anchored: Story = {
+	render: (args) => (
+		<ToastProvider {...providerProps(args)}>
+			<AnchoredDemo intent={args.intent} variant={args.variant} />
+		</ToastProvider>
+	),
 };
 
 const externalManager = createToastManager();
