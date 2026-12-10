@@ -1,4 +1,4 @@
-import { StrictMode, createRef, useEffect } from "react";
+import { Activity, StrictMode, createRef, useEffect } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -711,6 +711,125 @@ describe("Toast", () => {
 			expect(await screen.findByRole("dialog", { name: "Synced" })).toBeInTheDocument();
 			await waitFor(() => expect(screen.queryByText("Ready to sync")).toBeNull());
 			expect(region().querySelectorAll("[data-intent]")).toHaveLength(1);
+		});
+
+		it("lets only the latest promise with an id settle its toast", async () => {
+			const { toast } = renderProvider({ timeout: 0 });
+			let resolveFirst: () => void = () => {};
+			let rejectSecond: () => void = () => {};
+			act(() => {
+				void toast().promise(
+					new Promise<void>((res) => {
+						resolveFirst = res;
+					}),
+					{ id: "save", loading: "Saving draft", success: "Draft saved", error: "Draft failed" },
+				);
+				void toast()
+					.promise(
+						new Promise<void>((_, rej) => {
+							rejectSecond = () => rej(new Error("offline"));
+						}),
+						{ id: "save", loading: "Saving again", success: "Saved again", error: "Save failed" },
+					)
+					.catch(() => {});
+			});
+			await screen.findByRole("dialog", { name: "Saving again" });
+
+			await act(async () => resolveFirst());
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.getByRole("dialog", { name: "Saving again" })).toBeInTheDocument();
+			expect(screen.queryByText("Draft saved")).toBeNull();
+
+			await act(async () => rejectSecond());
+			expect(await within(region()).findByText("Save failed")).toBeInTheDocument();
+		});
+
+		it("leaves the newer toast open when an older promise's callback throws", async () => {
+			const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+			const { toast } = renderProvider({ timeout: 0 });
+			let resolveFirst: () => void = () => {};
+			act(() => {
+				void toast().promise(
+					new Promise<void>((res) => {
+						resolveFirst = res;
+					}),
+					{
+						id: "save",
+						loading: "Saving draft",
+						success: () => {
+							throw new Error("bad state");
+						},
+						error: "Draft failed",
+					},
+				);
+				void toast().promise(new Promise(() => {}), {
+					id: "save",
+					loading: "Saving again",
+					success: "Saved again",
+					error: "Save failed",
+				});
+			});
+			await screen.findByRole("dialog", { name: "Saving again" });
+
+			await act(async () => resolveFirst());
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.getByRole("dialog", { name: "Saving again" })).toBeInTheDocument();
+			errorSpy.mockRestore();
+		});
+
+		it("doesn't settle a new toast with its id once its own was closed", async () => {
+			const { toast } = renderProvider({ timeout: 0 });
+			let resolve: () => void = () => {};
+			act(() => {
+				void toast().promise(
+					new Promise<void>((res) => {
+						resolve = res;
+					}),
+					{ id: "upload", loading: "Uploading", success: "Uploaded", error: "Upload failed" },
+				);
+			});
+			await screen.findByRole("dialog", { name: "Uploading" });
+			act(() => toast().close("upload"));
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
+			act(() => {
+				toast().add({ id: "upload", title: "Upload queued" });
+			});
+			await screen.findByRole("dialog", { name: "Upload queued" });
+
+			await act(async () => resolve());
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(screen.getByRole("dialog", { name: "Upload queued" })).toBeInTheDocument();
+			expect(screen.queryByText("Uploaded")).toBeNull();
+		});
+
+		it("settles a promise toast that waits, while hidden, for the closing toast with its id", async () => {
+			const manager = createToastManager();
+			const view = (mode: "visible" | "hidden") => (
+				<Activity mode={mode}>
+					<ToastProvider toastManager={manager} timeout={0} />
+				</Activity>
+			);
+			const { rerender } = render(view("visible"));
+			act(() => {
+				manager.add({ id: "sync", title: "Ready to sync" });
+			});
+			await screen.findByRole("dialog", { name: "Ready to sync" });
+
+			rerender(view("hidden"));
+			// Queued until the provider attaches again, with the toast it still holds.
+			await act(async () => {
+				manager.close("sync");
+				await manager.promise(Promise.resolve(), {
+					id: "sync",
+					loading: "Syncing",
+					success: "Synced",
+					error: "Sync failed",
+				});
+			});
+			rerender(view("visible"));
+
+			expect(await screen.findByRole("dialog", { name: "Synced" })).toBeInTheDocument();
+			expect(screen.queryByText("Syncing")).toBeNull();
 		});
 
 		it("closes the settled toast after the provider's timeout", async () => {

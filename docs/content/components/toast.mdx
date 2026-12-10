@@ -116,7 +116,7 @@ A toast can close before the user reaches it, especially with a keyboard or a sc
 
 The loading toast stays open until the promise settles. The success toast defaults to the `success` intent and the error toast to `danger`. Both start with their own title, description, icon, and action, and keep the loading toast's `variant`. Each closes after its own `timeout`, or the provider's; the loading state's doesn't carry over. If a `success` or `error` function throws, the loading toast closes and the error is logged.
 
-Pass an `id` to reach the loading toast with `update` or `close` while the promise is pending, for example to show progress or to cancel. An id that is already open turns that toast into the loading toast.
+Pass an `id` to reach the loading toast with `update` or `close` while the promise is pending, for example to show progress or to cancel. An id that is already open turns that toast into the loading toast, whose `onClose` and `onRemove` replace the old ones. A later `promise` with the same id takes the toast over, and the earlier promise no longer settles it; neither does a promise whose toast was closed.
 
 ### Update and close
 
@@ -135,7 +135,7 @@ toast.update(id, { title: "Upload failed", intent: "danger", action: null });
 toast.close(id);
 ```
 
-`update` with a `timeout` restarts the timer, so a toast that waits with `timeout: 0` can close on its own once the work is done. For work that is a promise, `promise` does this for you.
+`update` with a `timeout` restarts the timer, so a toast that waits with `timeout: 0` can close on its own once the work is done. A promise's loading toast has no timer; its settled toast uses the `timeout` of the `success` or `error` state. For work that is a promise, `promise` does this for you.
 
 ### Position
 

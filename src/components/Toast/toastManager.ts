@@ -58,7 +58,8 @@ export interface ToastOptions {
 	/**
 	 * Milliseconds before the toast closes on its own. 0 keeps it open until it is
 	 * dismissed. The timer pauses while the pointer is over the toasts or focus is in them.
-	 * `update` with a `timeout` restarts the timer; adding an open id again keeps it.
+	 * `update` with a `timeout` restarts the timer; adding an open id again keeps it. A
+	 * promise's loading toast has no timer, so there it waits for the settled state's.
 	 * Default: the provider's `timeout`.
 	 */
 	timeout?: number;
@@ -91,7 +92,9 @@ type ToastPromiseState = string | Omit<ToastOptions, "id">;
 export interface ToastPromiseOptions<Value> {
 	/**
 	 * Id of the toast, for `update` and `close` while the promise is pending. Generated when
-	 * omitted. An id that is already open turns that toast into the loading toast.
+	 * omitted. An id that is already open turns that toast into the loading toast, whose
+	 * `onClose` and `onRemove` replace the old ones. A later promise with the same id takes
+	 * the toast over, and this one no longer settles it; so does `close`.
 	 */
 	id?: string;
 	/** Shown while the promise is pending, with a spinner and no timeout. */
@@ -258,6 +261,12 @@ export const createToastManager = (): ToastManager => {
 		string,
 		{ options: Omit<ToastOptions, "id">; order: number; loading: boolean }
 	>();
+	/**
+	 * The promise each id's toast belongs to, so a promise settles or closes only its own
+	 * toast. Another promise or an add that shows a new toast with the id takes it over,
+	 * and `close` releases it.
+	 */
+	const owners = new Map<string, object>();
 	let lastOrder = 0;
 	let queue: Array<() => void> | null = [];
 	const isServer = typeof window === "undefined";
@@ -322,8 +331,14 @@ export const createToastManager = (): ToastManager => {
 	/**
 	 * Shows a toast, or a promise's loading toast when `loading` is set: that one has a spinner
 	 * and no timer, and replaces an open toast with the same id rather than merging into it.
+	 * `owner` is the promise that the toast now belongs to, `null` for none; a waiting add
+	 * shown again leaves it out, keeping the owner set when the add was made.
 	 */
-	const addToast = ({ id: givenId, ...options }: ToastOptions, loading: boolean): string => {
+	const addToast = (
+		{ id: givenId, ...options }: ToastOptions,
+		loading: boolean,
+		owner?: object | null,
+	): string => {
 		// Base UI generates its own id for an empty one, so "" is treated as omitted.
 		const id = givenId || generateId();
 		if (isServer) return id;
@@ -333,7 +348,12 @@ export const createToastManager = (): ToastManager => {
 				"[pine-ui-kit] A toast needs a title or a description, so screen readers can announce it.",
 			);
 		}
+		const claim = () => {
+			if (owner) owners.set(id, owner);
+			else if (owner === null) owners.delete(id);
+		};
 		if (closingIds.has(id) || pendingAdds.has(id)) {
+			claim();
 			pendingAdds.set(id, { options, order, loading });
 			return id;
 		}
@@ -348,10 +368,12 @@ export const createToastManager = (): ToastManager => {
 			records.has(id) ||
 			toasts.current.some((toast) => toast.id === id && toast.transitionStatus !== "ending");
 		if (isOpen && !loading) {
+			// Merged into the open toast, which a pending promise still settles.
 			const { timeout, ...updateOptions } = options;
 			manager.update(id, updateOptions);
 			return id;
 		}
+		claim();
 		records.set(id, baseOptions.data);
 		send(() => {
 			const state = sent.get(id);
@@ -373,7 +395,7 @@ export const createToastManager = (): ToastManager => {
 	};
 
 	const manager: ToastManager = {
-		add: (options) => addToast(options, false),
+		add: (options) => addToast(options, false, null),
 
 		update: (id, options) => {
 			if (isServer) return;
@@ -394,8 +416,13 @@ export const createToastManager = (): ToastManager => {
 		close: (id) => {
 			if (isServer) return;
 			const order = ++lastOrder;
-			if (id === undefined) pendingAdds.clear();
-			else pendingAdds.delete(id);
+			if (id === undefined) {
+				pendingAdds.clear();
+				owners.clear();
+			} else {
+				pendingAdds.delete(id);
+				owners.delete(id);
+			}
 			const ids =
 				id === undefined
 					? [...records.keys(), ...sent.keys(), ...toasts.current.map((toast) => toast.id)]
@@ -424,16 +451,20 @@ export const createToastManager = (): ToastManager => {
 				variant: loadingOptions.variant ?? DEFAULT_DATA.variant,
 				loading: true,
 			};
-			const id = addToast({ ...loadingOptions, id: givenId }, true);
+			const owner = {};
+			const id = addToast({ ...loadingOptions, id: givenId }, true, owner);
+			const owns = () => owners.get(id) === owner;
 
 			// The settled toast keeps the loading toast's variant, and starts over for the
 			// rest. Base UI copies fields left out from the loading toast, so the text is
 			// cleared explicitly. An update of a toast already closing is ignored, so a
 			// dismissed loading toast stays closed.
 			const settle = (state: ToastFields, intent: ToastIntent, type: "success" | "error") => {
+				if (!owns()) return;
 				// A loading toast still waiting for its id's old toast to close is shown settled.
-				const pendingAdd = pendingAdds.get(id);
-				if (pendingAdd?.loading) {
+				const settlePendingAdd = () => {
+					const pendingAdd = pendingAdds.get(id);
+					if (!pendingAdd?.loading) return false;
 					pendingAdd.options = {
 						variant: loadingData.variant,
 						intent,
@@ -441,11 +472,17 @@ export const createToastManager = (): ToastManager => {
 						action: state.action ?? undefined,
 					};
 					pendingAdd.loading = false;
-					return;
-				}
+					owners.delete(id);
+					return true;
+				};
+				if (settlePendingAdd()) return;
 				const options = toBaseOptions(state, { ...loadingData, intent, loading: false }, true);
 				if (records.has(id)) records.set(id, options.data);
 				send(() => {
+					if (!owns()) return;
+					// The queued loading add may have started waiting since the promise settled.
+					if (settlePendingAdd()) return;
+					owners.delete(id);
 					// Not once the loading toast is closing or gone, so a dismissed one stays closed.
 					if (sent.get(id) !== "open") return;
 					base.update(id, {
@@ -472,7 +509,7 @@ export const createToastManager = (): ToastManager => {
 					resolved = resolveState(state, arg);
 				} catch (failure) {
 					console.error(`[pine-ui-kit] The toast.promise ${type} callback threw.`, failure);
-					manager.close(id);
+					if (owns()) manager.close(id);
 					return;
 				}
 				settle(resolved, intent, type);
