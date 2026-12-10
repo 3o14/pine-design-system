@@ -1210,6 +1210,56 @@ describe("Toast", () => {
 			expect(screen.getAllByRole("dialog")).toHaveLength(1);
 		});
 
+		it.each([
+			["from the anchor to the stack", true],
+			["from the stack to the anchor", false],
+		])("updates the moved toast, not the closing one, after an id moves %s", async (_, startAnchored) => {
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ id: "sync", title: "Syncing", anchor: startAnchored ? anchor : undefined });
+			});
+			await screen.findByRole("dialog", { name: "Syncing" });
+
+			act(() => {
+				toast().add({ id: "sync", title: "Still syncing", anchor: startAnchored ? undefined : anchor });
+				toast().update("sync", { title: "Synced" });
+			});
+
+			const dialog = await screen.findByRole("dialog", { name: "Synced" });
+			expect(startAnchored ? region() : inlineRegion()).toContainElement(dialog);
+			await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(1));
+			expect(screen.queryByText("Still syncing")).toBeNull();
+		});
+
+		it("shows the toast in the stack when the anchor is no longer in the page", async () => {
+			const { toast } = renderProvider();
+			const removed = document.createElement("button");
+			act(() => {
+				toast().add({ title: "Saved", anchor: removed });
+			});
+
+			expect(await within(region()).findByText("Saved")).toBeInTheDocument();
+		});
+
+		it("moves focus between stacked and anchored toasts with F6", async () => {
+			const user = userEvent.setup();
+			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
+			act(() => {
+				toast().add({ title: "Saved" });
+				toast().add({ title: "Copied", anchor });
+			});
+			await screen.findByRole("dialog", { name: "Saved" });
+			await screen.findByRole("dialog", { name: "Copied" });
+
+			await user.keyboard("{F6}");
+			const first = document.activeElement;
+			expect([region(), inlineRegion()]).toContain(first);
+
+			await user.keyboard("{F6}");
+			expect(document.activeElement).not.toBe(first);
+			expect([region(), inlineRegion()]).toContain(document.activeElement);
+		});
+
 		it("closes anchored and stacked toasts together when closed with no id", async () => {
 			const { toast, anchor } = renderWithAnchor({ timeout: 0 });
 			act(() => {

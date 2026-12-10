@@ -137,7 +137,7 @@ const INTENTS: ColorIntent[] = [
 const createIntentStyle = (
 	variant: ToastStyleVariant,
 	intent: ColorIntent,
-	crayonShell: string,
+	crayonToastSelector: (pseudo?: string) => string,
 ) => {
 	const color = themeContract.color[intent];
 
@@ -155,7 +155,9 @@ const createIntentStyle = (
 				[intentIconGlyphColor]: color.surface,
 			},
 			selectors: {
-				[crayonShell]: createCrayonBeforeStyle(color.surface, color.border),
+				[crayonToastSelector("::before")]: createCrayonBeforeStyle(color.surface, color.border),
+				// The crayon shell outlines the solid toast in the border color; so does the arrow.
+				[crayonToastSelector()]: { vars: { [arrowEdge]: color.border } },
 			} satisfies SelectorMap,
 		};
 	}
@@ -304,7 +306,7 @@ export const root = recipe({
 	compoundVariants: (["surface", "solid"] as const).flatMap((variant) =>
 		INTENTS.map((intent) => ({
 			variants: { variant, intent },
-			style: createIntentStyle(variant, intent, crayonToast("::before")),
+			style: createIntentStyle(variant, intent, crayonToast),
 		})),
 	),
 
@@ -532,7 +534,7 @@ export const anchoredRoot = recipe({
 	compoundVariants: (["surface", "solid"] as const).flatMap((variant) =>
 		INTENTS.map((intent) => ({
 			variants: { variant, intent },
-			style: createIntentStyle(variant, intent, crayonAnchoredToast("::before")),
+			style: createIntentStyle(variant, intent, crayonAnchoredToast),
 		})),
 	),
 	defaultVariants: {

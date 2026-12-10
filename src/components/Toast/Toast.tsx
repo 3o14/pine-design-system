@@ -41,8 +41,11 @@ const SWIPE_DIRECTIONS: Record<ToastPosition, SwipeDirection[]> = {
 
 const DEFAULT_CLOSE_LABEL = "Dismiss";
 
-/** Space between an anchored toast's arrow tip and its anchor. */
-const ANCHOR_OFFSET = 8;
+/**
+ * Distance from an anchored toast's edge to its anchor: the arrow, a 10px square turned 45
+ * degrees, reaches 7px past the edge, and its tip stays 4px clear of the anchor.
+ */
+const ANCHOR_OFFSET = 11;
 
 /** The parts of a toast inside its root, the same in the stack and next to an anchor. */
 const useToastParts = (toast: ToastObject, closeLabel: string) => {

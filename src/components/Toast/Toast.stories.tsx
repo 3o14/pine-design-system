@@ -325,6 +325,7 @@ const AnchoredDemo = ({ intent, variant }: { intent: ToastIntent; variant: Toast
 			<Button
 				onClick={(event) =>
 					void toast.promise(wait(1500), {
+						id: "save",
 						anchor: event.currentTarget,
 						side: "bottom",
 						loading: { title: "Saving", variant },

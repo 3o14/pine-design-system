@@ -77,7 +77,10 @@ export interface ToastOptions {
 	/**
 	 * Element to show the toast next to, with an arrow pointing at it, instead of in the
 	 * stack: for feedback about that element, like "Copied" beside a copy button. Hidden
-	 * while the element is scrolled out of view. `null` shows the toast in the stack.
+	 * while the element is scrolled out of view, so keep it mounted while the toast is open.
+	 * `null`, or an element no longer in the page, shows the toast in the stack. Adding an
+	 * open id with or without an anchor moves its toast there; a pending promise holding
+	 * that id no longer settles it.
 	 */
 	anchor?: Element | null;
 	/**
@@ -570,6 +573,17 @@ const createCore = () => {
 			sent.has(id) ||
 			pendingAdds.has(id) ||
 			toasts.current.some((toast) => toast.id === id),
+		/**
+		 * Whether the id's toast here is open or waiting to show, rather than closing: of two
+		 * cores holding an id, the one that `update` should reach.
+		 */
+		isLive: (id: string) =>
+			pendingAdds.has(id) ||
+			(!closingIds.has(id) &&
+				sent.get(id) !== "closing" &&
+				(records.has(id) ||
+					sent.get(id) === "open" ||
+					toasts.current.some((toast) => toast.id === id && toast.transitionStatus !== "ending"))),
 		attach: (token: object) => {
 			attached += 1;
 			if (attached > 1) return;
@@ -610,7 +624,15 @@ const createCore = () => {
 export const createToastManager = (): ToastManager => {
 	const stacked = createCore();
 	const anchored = createCore();
-	const coreFor = (anchor: Element | null | undefined) => (anchor ? anchored : stacked);
+	// An anchor already removed from the page has nowhere to show the toast.
+	const coreFor = (anchor: Element | null | undefined) =>
+		anchor && anchor.isConnected !== false ? anchored : stacked;
+	/** The core whose toast `update` reaches: the open one, after a move left one closing. */
+	const coreOf = (id: string) => {
+		if (anchored.isLive(id)) return anchored;
+		if (stacked.isLive(id)) return stacked;
+		return anchored.holds(id) ? anchored : stacked;
+	};
 	/** Closes the id in the other core, so the toast moves rather than shows twice. */
 	const moveTo = (core: typeof stacked, id: string | undefined) => {
 		const other = core === anchored ? stacked : anchored;
@@ -621,9 +643,9 @@ export const createToastManager = (): ToastManager => {
 		add: ({ anchor, side, ...options }) => {
 			const core = coreFor(anchor);
 			moveTo(core, options.id);
-			return core.manager.add(anchor ? { ...options, anchor, side } : options);
+			return core.manager.add(core === anchored ? { ...options, anchor, side } : options);
 		},
-		update: (id, options) => (anchored.holds(id) ? anchored : stacked).manager.update(id, options),
+		update: (id, options) => coreOf(id).manager.update(id, options),
 		close: (id) => {
 			stacked.manager.close(id);
 			anchored.manager.close(id);
@@ -631,7 +653,7 @@ export const createToastManager = (): ToastManager => {
 		promise: (promise, { anchor, side, ...options }) => {
 			const core = coreFor(anchor);
 			moveTo(core, options.id);
-			return core.promise(promise, options, anchor ? { anchor, side } : {});
+			return core.promise(promise, options, core === anchored ? { anchor, side } : {});
 		},
 	};
 
