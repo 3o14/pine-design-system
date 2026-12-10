@@ -459,7 +459,7 @@ import { TextField } from "pine-design-system";
 
 ### Toast
 
-Brief notifications about something the app just did, such as "Changes saved", stacked in a corner of the window. They close on their own (5000 ms by default, paused while hovered or focused), can be swiped away, and are announced to screen readers: `danger` and `warning` with high priority, the other intents with low priority. Use Alert for a message that should stay visible, and Dialog when the user must respond. Add `ToastProvider` once near the app root, inside `ThemeProvider`, and show toasts with `useToast()`. For code outside React, create a manager with `createToastManager()` and pass it to `ToastProvider`'s `toastManager` prop.
+Brief notifications about something the app just did, such as "Changes saved", stacked in a corner of the window. They close on their own (5000 ms by default, paused while hovered or focused), can be swiped away, and are announced to screen readers: `danger` and `warning` with high priority, the other intents with low priority. Use Alert for a message that should stay visible, and Dialog when the user must respond. Pass `anchor` for feedback on the element the user just used, such as "Copied" beside a copy button; keep other messages, and results of actions that remove their element, in the stack. Unlike Tooltip, which describes an element on hover or focus, an anchored toast reports what just happened and is announced. Add `ToastProvider` once near the app root, inside `ThemeProvider`, and show toasts with `useToast()`. For code outside React, create a manager with `createToastManager()` and pass it to `ToastProvider`'s `toastManager` prop.
 
 ```tsx
 import { ThemeProvider, ToastProvider, useToast, Button } from "pine-design-system";

@@ -220,6 +220,25 @@ With reduced motion turned on, toasts fade in place instead of sliding.
 
 Confirm "Changes saved" with a Toast. Show form errors with an Alert. Ask "Delete this project?" with a Dialog.
 
+### Toast vs Tooltip
+
+An anchored toast looks like a [Tooltip](/components/tooltip), but they answer different questions.
+
+- **Tooltip**: what an element is or does, such as "Copy link" on an icon button. It shows on hover or focus, hides when the pointer or focus leaves, and is read as the element's description. Touch screens rarely show it.
+- **Anchored toast**: what just happened, such as "Copied" after the button is pressed. Your code shows it, it stays until its timeout or until it is closed, and screen readers announce it when it appears.
+
+One button can have both: the tooltip names it, and the toast confirms the press. Don't put "Copied" in a tooltip, since touch and screen reader users won't get it, and don't put a description in a toast, since no one can see it before pressing.
+
+### Anchored or stacked
+
+Anchor a toast when the message is about the element the user just used: the toast shows where they are already looking. Keep it in the stack otherwise.
+
+- **Anchor**: small, immediate results on one element, such as copying a link, liking a post, or adding an item to a cart.
+- **Stack**: messages not tied to an element, such as a finished background upload or an expiring session, and results of actions that remove their element, such as a Save button that closes its dialog.
+- **Neither**: an error the user must fix or a task they must do. Use an [Alert](/components/alert), or a toast with `timeout: 0`.
+
+Anchored toasts cover what is next to their element, so in dense tables and forms keep them short and their timeout brief.
+
 ### Writing
 
 - Keep it short: a title of a few words, and a description only when it adds something.
