@@ -21,7 +21,7 @@ Bar width is proportional to the token value in pixels.
 
 All themes share the same foundation spacing scale, but component padding differs by theme.
 
-**Button, TextField, and Dropdown** — pad by `size` (vertical, then horizontal). The game theme uses the next smaller padding at each size. Dropdown has no `xlarge`.
+**Button, TextField, and Dropdown** — pad by `size` (vertical, then horizontal). The game theme uses the next smaller size's padding from `medium` up, and `small` drops to `xxxs xs`. Dropdown has no `xlarge`.
 
 <DocTable
   headers={["Theme", "small", "medium", "large", "xlarge"]}
