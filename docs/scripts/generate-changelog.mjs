@@ -18,6 +18,9 @@ function normalize(text) {
   return text.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** A line that starts a list, a heading, or a full-line bold label ("**New Features:**"). */
+const STRUCTURAL_LINE = /^\s*(?:[-*]\s|#|\*\*[^*]+\*\*:?\s*$)/;
+
 /** "### Patch Changes" -> "patch" */
 function sectionType(heading) {
   const lower = heading.toLowerCase();
@@ -44,6 +47,7 @@ function parseChangelog(markdown) {
   let section = null;
   let entry = null;
   let bodyLines = null;
+  let inSummary = false;
 
   const flushBody = () => {
     if (entry && bodyLines) {
@@ -92,12 +96,21 @@ function parseChangelog(markdown) {
         : { hash: "", summary: rest.trim() };
       section.entries.push(entry);
       bodyLines = [];
+      inSummary = true;
       continue;
     }
 
-    // Indented continuation -> part of the current entry's body (dedent by 2).
+    // Indented continuation (dedent by 2). Lines before the first blank line
+    // continue a summary that the changeset hard-wrapped, unless they start a
+    // list, a heading, or a bold label; everything after is the entry's body.
     if (entry && bodyLines) {
-      bodyLines.push(line.replace(/^ {2}/, ""));
+      const content = line.replace(/^ {2}/, "");
+      if (inSummary && content.trim() !== "" && !STRUCTURAL_LINE.test(content)) {
+        entry.summary = `${entry.summary} ${content.trim()}`;
+        continue;
+      }
+      inSummary = false;
+      bodyLines.push(content);
     }
   }
 
