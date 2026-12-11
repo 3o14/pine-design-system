@@ -67,6 +67,31 @@ Not shown in the **game** theme, where the pixel-art aesthetic omits directional
   <TooltipRichContentDemo />
 </ComponentPreview>
 
+### Screen readers
+
+`announceAs` decides how screen readers hear the content on the trigger. By default, an icon-only trigger is named by the content, and a trigger with its own text is described by it. See [Accessibility](#accessibility).
+
+<DocTable
+  headers={["Value", "Default", "Description"]}
+  rows={[
+    ["`label`", "Trigger has no text", "The content becomes the trigger's accessible name"],
+    ["`description`", "Trigger has text", "The content is read after the trigger's own name while the tooltip is open"],
+  ]}
+  align={["left", "left", "left"]}
+/>
+
+<ComponentPreview code={`// Read as "Bold"
+<Tooltip content="Bold">
+  <Button><BoldIcon /></Button>
+</Tooltip>
+
+// Read as "Save, Save the document"
+<Tooltip content="Save the document">
+  <Button>Save</Button>
+</Tooltip>`}>
+  <TooltipAnnounceDemo />
+</ComponentPreview>
+
 ### Disabled
 
 Prevents the tooltip from rendering.
@@ -108,20 +133,24 @@ Pass `open` and `onOpenChange` to control visibility programmatically.
 
 ## Accessibility
 
-- The popup has `role="tooltip"`, but the trigger doesn't reference it (no `aria-describedby`), so screen readers don't announce the tooltip's content. Give the trigger its own accessible name, such as `aria-label` on an icon-only button, and treat the tooltip as a visual hint.
-- The tooltip opens on keyboard focus and closes on `Escape`.
+- Screen readers hear the tooltip's content on the trigger, as set by `announceAs`:
+  - **No text on the trigger** (an icon-only button): the content becomes the trigger's accessible name, so `<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold". You don't need to repeat it in `aria-label`.
+  - **Text on the trigger**: the trigger keeps its own name, and the content is read after it as a description while the tooltip is open. It opens on keyboard focus, so it is read when a screen reader moves to the trigger.
+  - Set `announceAs="label"` or `announceAs="description"` to choose one yourself. A trigger's own `aria-label` or `aria-labelledby` is never replaced, and content that only repeats the trigger's name is not read a second time.
+- With `announceAs="description"`, give the trigger its own name. Tooltip warns in the console when the trigger has none.
+- The popup has `role="tooltip"`. It opens on keyboard focus and closes on `Escape`.
 - Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
 
 ## Guidelines
 
 ### When to use
 
-Use Tooltip for supplementary information that is helpful but not required. Touch screens rarely show tooltips, and screen readers don't announce them (see [Accessibility](#accessibility)); do not rely on it for anything essential.
+Use Tooltip for supplementary information that is helpful but not required. Touch screens rarely show tooltips, so do not rely on it for anything essential.
 
 <DocTable
   headers={["Use case", "Recommended"]}
   rows={[
-    ["Show the name of an icon-only button", <span><strong>Tooltip</strong>, plus <code>aria-label</code> on the button</span>],
+    ["Show the name of an icon-only button", <strong>Tooltip</strong>],
     ["Show a keyboard shortcut", <strong>Tooltip</strong>],
     ["Provide field hints", <strong>TextField helperText</strong>],
     ["Confirm a destructive action", <strong>Dialog</strong>],
