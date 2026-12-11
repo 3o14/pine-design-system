@@ -41,6 +41,8 @@ const createGameFrame = (boxShadow: string, cornerColor: string) => ({
 	...createPixelCornerFill(cornerColor),
 });
 
+const crayonBase = createCrayonBaseStyle();
+
 const rootBase = style({
 	display: "flex",
 	flexDirection: "column",
@@ -60,12 +62,20 @@ const rootBase = style({
 		// The pixel frame is drawn PIXEL outside the box (two steps when raised), so inset the
 		// box by the same amount. Otherwise overflow: hidden parents clip the frame.
 		[gameInsetSelector]: { margin: PIXEL },
-		// The ::before shell draws the crayon outline, so drop the straight CSS border. `:where()`
-		// keeps this at single-class specificity, so a consumer's `overflow` (for media that
-		// follows the radius) or margin in `className` still applies, as in the other designs.
-		[crayonThemes.map((theme) => `&:where(.${theme})`).join(", ")]: {
-			...createCrayonBaseStyle(),
+		// The ::before shell draws the crayon fill and outline, so drop the straight CSS
+		// background and border. This must outrank the variants' colors, so it keeps the theme
+		// class's specificity.
+		[themeSelector(crayonThemes)]: {
+			background: "transparent",
 			borderColor: "transparent",
+		},
+		// The rest of the crayon base stays at single-class specificity with `:where()`, so a
+		// consumer's `overflow` (for media that follows the radius) in `className` still applies.
+		[crayonThemes.map((theme) => `&:where(.${theme})`).join(", ")]: {
+			overflow: crayonBase.overflow,
+			filter: crayonBase.filter,
+			position: crayonBase.position,
+			isolation: crayonBase.isolation,
 		},
 		// Both pseudo-elements sit below the content. The root isolates its stacking
 		// context, so z-index -1 keeps them above the page and lets children of any kind
@@ -102,10 +112,6 @@ export const root = recipe({
 						backgroundColor: surface.backgroundElevated,
 						borderColor: surface.divider,
 					},
-					[crayonDarkBeforeSelector]: createCrayonBeforeStyle(
-						surface.backgroundElevated,
-						surface.divider,
-					),
 					// The back plate stands in for the drop shadow, one step down and right.
 					[gameThemeSelector]: createGameFrame(
 						createPixelFrameRaised(themeContract.shadow.pixelColor),
@@ -117,6 +123,12 @@ export const root = recipe({
 						marginBottom: `calc(2 * ${PIXEL})`,
 					},
 					[crayonBeforeSelector]: createCrayonBeforeStyle(surface.background, surface.outline, false),
+					// After the generic crayon rule: both have the same specificity, so the later
+					// one wins and dark mode gets the elevated surface.
+					[crayonDarkBeforeSelector]: createCrayonBeforeStyle(
+						surface.backgroundElevated,
+						surface.divider,
+					),
 				} satisfies SelectorMap,
 			},
 			filled: {
