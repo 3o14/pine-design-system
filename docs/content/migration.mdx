@@ -1,22 +1,22 @@
 ---
 title: Package Migration Guide
-description: "Migrate from the pine-ui-kit package to pine-design-system: update the package name, imports, and stylesheet paths in your React project."
+description: "Migrate from the pine-ui-kit package to pine-design-system: update the package name, imports, stylesheet path, and renamed ThemeProvider props in your React project."
 ---
 
 # Package Migration Guide
 
-The package has been renamed from **pine-ui-kit** to **pine-design-system**. Follow the steps below to migrate your project.
+The package has been renamed from **pine-ui-kit** to **pine-design-system**. In the same release (1.0.1), the `ThemeProvider` props were renamed: what used to be `mode` (light/dark) is now `theme`, and what used to be `theme` (basic/game/crayon) is now `design`. Follow the steps below to migrate your project.
 
 ## 1. Replace the package
 
-**Before:**
+With npm:
 
 ```bash
 npm uninstall pine-ui-kit
 npm install pine-design-system
 ```
 
-**After (example with pnpm):**
+With pnpm:
 
 ```bash
 pnpm remove pine-ui-kit
@@ -24,8 +24,6 @@ pnpm add pine-design-system
 ```
 
 ## 2. Update import paths
-
-Only the package name changes. Component names, Provider names, and APIs stay the same.
 
 **Before:**
 
@@ -41,16 +39,60 @@ import { Button, ThemeProvider } from "pine-design-system";
 import "pine-design-system/style.css";
 ```
 
-## 3. Summary
+## 3. Rename ThemeProvider props
+
+Coming from `pine-ui-kit` 1.0.0 or earlier, rename the props and the `useTheme()` values. Rename `theme` to `design` first, then `mode` to `theme`, so the two don't collide.
+
+**Before:**
+
+```tsx
+<ThemeProvider theme="game" defaultMode="dark">
+  <App />
+</ThemeProvider>
+
+const { mode, setMode, theme, setTheme } = useTheme();
+```
+
+**After:**
+
+```tsx
+<ThemeProvider design="game" defaultTheme="dark">
+  <App />
+</ThemeProvider>
+
+const { theme, setTheme, design, setDesign } = useTheme();
+```
+
+<DocTable
+  headers={["pine-ui-kit 1.0.0", "pine-design-system", "Values"]}
+  rows={[
+    ["`theme`", "`design`", '`"basic" | "game" | "crayon"`'],
+    ["`defaultTheme`", "`defaultDesign`", '`"basic" | "game" | "crayon"`'],
+    ["`onThemeChange`", "`onDesignChange`", "—"],
+    ["`mode`", "`theme`", '`"light" | "dark"`'],
+    ["`defaultMode`", "`defaultTheme`", '`"light" | "dark"`'],
+    ["`onModeChange`", "`onThemeChange`", "—"],
+    ["`useTheme().theme` / `setTheme`", "`useTheme().design` / `setDesign`", '`"basic" | "game" | "crayon"`'],
+    ["`useTheme().mode` / `setMode`", "`useTheme().theme` / `setTheme`", '`"light" | "dark"`'],
+    ["`ThemeMode` type", "`Theme` type", '`"light" | "dark"`'],
+  ]}
+  align={["left", "left", "left"]}
+/>
+
+Component props and names are unchanged.
+
+## 4. Summary
 
 <DocTable
   headers={["Item", "pine-ui-kit", "pine-design-system"]}
   rows={[
     ["Package name", "`pine-ui-kit`", "`pine-design-system`"],
     ["Style import", "`pine-ui-kit/style.css`", "`pine-design-system/style.css`"],
-    ["Components / API", "Same", "Same"],
+    ["Light/dark prop", "`mode`", "`theme`"],
+    ["basic/game/crayon prop", "`theme`", "`design`"],
+    ["Components", "Same", "Same"],
   ]}
   align={["left", "left", "left"]}
 />
 
-The `pine-ui-kit` package is kept as deprecated and re-exports `pine-design-system` internally. Migrating directly to `pine-design-system` is recommended.
+The `pine-ui-kit` package is deprecated. Its last version (1.0.2) re-exports `pine-design-system` 1.0.1, so it already uses the new prop names; migrating directly to `pine-design-system` is recommended.
