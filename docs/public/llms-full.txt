@@ -527,6 +527,7 @@ import { Tooltip, Button } from "pine-design-system";
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `content` | `ReactNode` | — | Required. Do not place interactive elements (links, buttons) inside — keyboard users cannot reach them. |
+| `announceAs` | `"label" \| "description"` | label if the trigger has no text and no name, otherwise description | How screen readers hear `content` on the trigger: as its accessible name, or read after its own name while open. Never replaces a name the trigger already has (`aria-label`, `aria-labelledby`, `<label>`, `alt`, `title`). |
 | `children` | `ReactElement` | — | Required. Trigger element; must accept a `ref`. |
 | `side` | `"top" \| "bottom" \| "left" \| "right"` | `"top"` | Auto-flips when there is not enough space. |
 | `align` | `"start" \| "center" \| "end"` | `"center"` | |
@@ -535,6 +536,8 @@ import { Tooltip, Button } from "pine-design-system";
 | `defaultOpen` | `boolean` | — | |
 | `onOpenChange` | `(open: boolean) => void` | — | |
 | `disabled` | `boolean` | `false` | Tooltip does not render at all. |
+
+An icon-only trigger is named by string `content` (`<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold"), so no matching `aria-label` is needed.
 
 **When to use vs. alternatives**: label an icon-only button → Tooltip. Show a keyboard shortcut → Tooltip. Field hints → `TextField`'s `helperText`, not Tooltip. Confirm a destructive action → `Dialog`, not Tooltip. Form validation errors → `TextField`'s `status` + `helperText`, not Tooltip.
 

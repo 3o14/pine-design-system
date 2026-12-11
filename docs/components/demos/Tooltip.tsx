@@ -46,6 +46,28 @@ export function TooltipRichContentDemo() {
   );
 }
 
+function BoldIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 4h8a4 4 0 0 1 0 8H6z" />
+      <path d="M6 12h9a4 4 0 0 1 0 8H6z" />
+    </svg>
+  );
+}
+
+export function TooltipAnnounceDemo() {
+  return (
+    <>
+      <Tooltip content="Bold">
+        <Button variant="outline" intent="neutral"><BoldIcon /></Button>
+      </Tooltip>
+      <Tooltip content="Save the document">
+        <Button>Save</Button>
+      </Tooltip>
+    </>
+  );
+}
+
 export function TooltipDisabledDemo() {
   return (
     <Tooltip content="This won't show" disabled>

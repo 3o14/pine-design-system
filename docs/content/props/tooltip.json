@@ -2,8 +2,14 @@
   {
     "name": "content",
     "type": "ReactNode",
-    "description": "Content rendered inside the tooltip popup. Accepts any `ReactNode`. Use Tooltip only for supplementary information that is helpful but not required — touch and keyboard users may not reliably reach it, so do not rely on it for anything essential (use `TextField`'s `helperText`/`status` for field hints and validation, and `Dialog` to confirm destructive actions). Do not place interactive elements (links, buttons) inside the content.",
+    "description": "Content rendered inside the tooltip popup. Accepts any `ReactNode`. Screen readers hear it on the trigger (see `announceAs`), but touch screens rarely show the popup, so use Tooltip only for supplementary information and do not rely on it for anything essential (use `TextField`'s `helperText`/`status` for field hints and validation, and `Dialog` to confirm destructive actions). Do not place interactive elements (links, buttons) inside the content.",
     "required": true
+  },
+  {
+    "name": "announceAs",
+    "type": "\"label\" | \"description\"",
+    "description": "How screen readers hear `content` on the trigger. `label` makes it the trigger's accessible name, for icon-only triggers; on a trigger with visible text it replaces that text as the name, so voice control users can no longer say what they see. `description` reads it after the trigger's own name while the tooltip is open. When omitted, Tooltip uses `label` for a trigger with no text and no name, and `description` otherwise. A name the trigger already has (`aria-label`, `aria-labelledby`, a `<label>`, `alt`, `title`) is never replaced: in `label` mode the content is read as a description instead. String content that repeats the trigger's name is not read again.",
+    "required": false
   },
   {
     "name": "children",

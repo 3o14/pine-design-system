@@ -1,3 +1,4 @@
+import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -282,6 +283,320 @@ describe("Tooltip", () => {
 				() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 				{ timeout: 1000 },
 			);
+		});
+	});
+
+	describe("Announcing content on the trigger", () => {
+		const BoldIcon = () => <svg aria-hidden="true" data-testid="icon" />;
+
+		it("names an icon-only trigger with string content", async () => {
+			render(
+				<Tooltip content="Bold">
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold"));
+		});
+
+		it("names an icon-only trigger with rich content", async () => {
+			render(
+				<Tooltip content={<span>Bold <kbd>⌘B</kbd></span>}>
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold ⌘B"));
+		});
+
+		it("describes a focused trigger that has its own text instead of renaming it", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await user.tab();
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Save the document"));
+			expect(button).toHaveAccessibleName("Save");
+		});
+
+		it("drops the description when the tooltip closes", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await user.tab();
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Save the document"));
+			await user.keyboard("{Escape}");
+			await waitFor(() => expect(button).not.toHaveAttribute("aria-describedby"));
+		});
+
+		it("never overwrites the trigger's own aria-label", async () => {
+			const user = userEvent.setup();
+			render(
+				<Tooltip content="Bold (⌘B)">
+					<button aria-label="Toggle bold"><BoldIcon /></button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await user.tab();
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Bold (⌘B)"));
+			expect(button).toHaveAccessibleName("Toggle bold");
+		});
+
+		it("reads label mode content as a description when the trigger is already named", async () => {
+			render(
+				<Tooltip content="Bold (⌘B)" announceAs="label" open>
+					<button aria-label="Toggle bold"><BoldIcon /></button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Bold (⌘B)"));
+			expect(button).toHaveAccessibleName("Toggle bold");
+		});
+
+		it("keeps a name from a <label>", async () => {
+			render(
+				<>
+					<label htmlFor="pw">Password</label>
+					<Tooltip content="At least 8 characters" open>
+						<input id="pw" type="password" />
+					</Tooltip>
+				</>,
+			);
+			const input = screen.getByLabelText("Password");
+			await waitFor(() => expect(input).toHaveAccessibleDescription("At least 8 characters"));
+			expect(input).toHaveAccessibleName("Password");
+		});
+
+		it("keeps the alt text of an image trigger", async () => {
+			render(
+				<Tooltip content="Company home" open>
+					<img alt="Acme logo" src="data:," tabIndex={0} />
+				</Tooltip>,
+			);
+			const image = screen.getByRole("img");
+			await waitFor(() => expect(image).toHaveAccessibleDescription("Company home"));
+			expect(image).toHaveAccessibleName("Acme logo");
+		});
+
+		it("keeps an aria-label set inside a wrapper component", async () => {
+			const IconButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+				(props, ref) => (
+					<button {...props} ref={ref} aria-label="Close">
+						<BoldIcon />
+					</button>
+				),
+			);
+			render(
+				<Tooltip content="Close the panel" open>
+					<IconButton />
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Close the panel"));
+			expect(button).toHaveAccessibleName("Close");
+		});
+
+		it("ignores aria-hidden text when deciding whether the trigger has text", async () => {
+			render(
+				<Tooltip content="Bold">
+					<button>
+						<BoldIcon />
+						<span aria-hidden="true">⌘B</span>
+					</button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold"));
+		});
+
+		it("follows the trigger when its element is replaced", async () => {
+			const { rerender } = render(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			expect(screen.getByRole("button")).toHaveAccessibleName("Save");
+			rerender(
+				<Tooltip content="Save the document">
+					<a href="#save"><BoldIcon /></a>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("link")).toHaveAccessibleName("Save the document"));
+		});
+
+		it("follows text that changes inside the trigger", async () => {
+			const CopyButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+				(props, ref) => {
+					const [copied, setCopied] = React.useState(false);
+					return (
+						<button {...props} ref={ref} onClick={() => setCopied(true)}>
+							{copied ? "Copied" : <BoldIcon />}
+						</button>
+					);
+				},
+			);
+			const user = userEvent.setup();
+			render(
+				<Tooltip content="Copy link">
+					<CopyButton />
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleName("Copy link"));
+			await user.click(button);
+			await waitFor(() => expect(button).toHaveAccessibleName("Copied"));
+		});
+
+		it("does not read content that repeats the trigger's name", async () => {
+			render(
+				<>
+					<Tooltip content="Bold" open>
+						<button aria-label="Bold"><BoldIcon /></button>
+					</Tooltip>
+					<Tooltip content="Top" open>
+						<button>Top</button>
+					</Tooltip>
+				</>,
+			);
+			const [labelled, texted] = screen.getAllByRole("button");
+			await waitFor(() => expect(labelled).toHaveAccessibleName("Bold"));
+			expect(labelled).toHaveAccessibleDescription("");
+			expect(texted).toHaveAccessibleName("Top");
+			expect(texted).toHaveAccessibleDescription("");
+		});
+
+		it("describes the trigger in description mode without naming it twice", async () => {
+			render(
+				<Tooltip content="Bold" announceAs="description" open>
+					<button aria-label="Bold text"><BoldIcon /></button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Bold"));
+			expect(button).toHaveAccessibleName("Bold text");
+		});
+
+		it("keeps the trigger's own aria-describedby", async () => {
+			render(
+				<>
+					<span id="hint">Drafts are kept for a week.</span>
+					<Tooltip content="Save the document" open>
+						<button aria-describedby="hint">Save</button>
+					</Tooltip>
+				</>,
+			);
+			await waitFor(() =>
+				expect(screen.getByRole("button")).toHaveAccessibleDescription(
+					"Drafts are kept for a week. Save the document",
+				),
+			);
+		});
+
+		it("does not describe the trigger while the tooltip is closed", () => {
+			render(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			expect(screen.getByRole("button")).toHaveAccessibleDescription("");
+			// The content stays out of the DOM until the tooltip opens.
+			expect(screen.queryByText("Save the document")).not.toBeInTheDocument();
+		});
+
+		it("names the trigger even when the tooltip is disabled", async () => {
+			render(
+				<Tooltip content="Bold" disabled>
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold"));
+		});
+
+		it("follows content changes", async () => {
+			const { rerender } = render(
+				<Tooltip content="Bold">
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold"));
+			rerender(
+				<Tooltip content="Gras">
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			expect(screen.getByRole("button")).toHaveAccessibleName("Gras");
+		});
+
+		it("hides the copy of rich content that labels the trigger, away from its siblings", async () => {
+			render(
+				<div data-testid="toolbar">
+					<Tooltip content={<span>Bold <kbd>⌘B</kbd></span>}>
+						<button><BoldIcon /></button>
+					</Tooltip>
+				</div>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold ⌘B"));
+			expect(screen.getByText("⌘B")).not.toBeVisible();
+			// The copy is portaled, so the trigger stays the toolbar's only child.
+			expect(screen.getByTestId("toolbar").children).toHaveLength(1);
+		});
+
+		it("drops the description when the tooltip is disabled while open and re-enabled", async () => {
+			const user = userEvent.setup();
+			const { rerender } = render(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await user.tab();
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Save the document"));
+			rerender(
+				<Tooltip content="Save the document" disabled>
+					<button>Save</button>
+				</Tooltip>,
+			);
+			rerender(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+			expect(button).not.toHaveAttribute("aria-describedby");
+		});
+
+		it("warns when description mode leaves the trigger without a name", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			render(
+				<Tooltip content="Bold" announceAs="description">
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() =>
+				expect(warn).toHaveBeenCalledWith(expect.stringContaining("has no accessible name")),
+			);
+			warn.mockRestore();
+		});
+
+		it("does not warn when the trigger is named", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			render(
+				<>
+					<Tooltip content="Bold">
+						<button><BoldIcon /></button>
+					</Tooltip>
+					<Tooltip content="Save the document" announceAs="description">
+						<button>Save</button>
+					</Tooltip>
+				</>,
+			);
+			await waitFor(() => expect(screen.getAllByRole("button")[0]).toHaveAccessibleName("Bold"));
+			expect(warn).not.toHaveBeenCalled();
+			warn.mockRestore();
 		});
 	});
 
