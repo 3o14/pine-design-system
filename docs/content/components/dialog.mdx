@@ -41,7 +41,7 @@ Controls the maximum width of the dialog.
     ["`medium`", "✓", "General forms or information dialogs"],
     ["`large`", "", "Complex forms or detailed content dialogs"],
     ["`xlarge`", "", "Dialogs with a lot of content"],
-    ["`full`", "", "Full-screen dialog"],
+    ["`full`", "", "Spans the viewport width, minus a 1rem margin on each side; the height follows the content"],
   ]}
   align={["left", "center", "left"]}
 />
@@ -54,7 +54,7 @@ Controls the maximum width of the dialog.
 
 ### Rounded
 
-Controls the corner radius of the dialog.
+Controls the corner radius of the dialog. In the game theme the dialog's pixel frame is always square, so `rounded` has no effect there.
 
 <DocTable
   headers={["Value", "Default", "Description"]}
