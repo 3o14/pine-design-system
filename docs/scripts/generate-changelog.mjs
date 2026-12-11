@@ -18,8 +18,12 @@ function normalize(text) {
   return text.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** A line that starts a list, a heading, or a full-line bold label ("**New Features:**"). */
-const STRUCTURAL_LINE = /^\s*(?:[-*]\s|#|\*\*[^*]+\*\*:?\s*$)/;
+/**
+ * A line that starts a block rather than continuing a sentence: a bulleted or numbered list,
+ * a heading, a blockquote, a code fence, a table row, or a full-line bold label
+ * ("**New Features:**").
+ */
+const STRUCTURAL_LINE = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|```|~~~|\||\*\*[^*]+\*\*:?\s*$)/;
 
 /** "### Patch Changes" -> "patch" */
 function sectionType(heading) {
@@ -48,14 +52,16 @@ function parseChangelog(markdown) {
   let entry = null;
   let bodyLines = null;
   let inSummary = false;
+  let summaryFirstLine = "";
 
   const flushBody = () => {
     if (entry && bodyLines) {
-      // Drop body bullets that merely repeat the entry summary (P1: dedup).
-      const summaryNorm = normalize(entry.summary);
+      // Drop body bullets that merely repeat the entry summary (P1: dedup). Compare against
+      // the summary's first line too, since a hard-wrapped summary is joined into one.
+      const repeats = new Set([normalize(entry.summary), normalize(summaryFirstLine)]);
       const deduped = bodyLines.filter((line) => {
         const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
-        return !(bullet && normalize(bullet[1]) === summaryNorm);
+        return !(bullet && repeats.has(normalize(bullet[1])));
       });
       const trimmed = trimBlankEdges(deduped);
       entry.body = trimmed.length > 0 ? trimmed.join("\n") : undefined;
@@ -97,6 +103,7 @@ function parseChangelog(markdown) {
       section.entries.push(entry);
       bodyLines = [];
       inSummary = true;
+      summaryFirstLine = entry.summary;
       continue;
     }
 
