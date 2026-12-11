@@ -177,7 +177,7 @@
 
 ### Major Changes
 
-- ca45e68: First stable release. Every component gets a crayon look: `Badge`, `Button`, `Checkbox`, `Dialog`, `Dropdown`, `Switch`, and `TextField`, drawn on a shared crayon theme layer.
+- ca45e68: First stable release. Seven components get a crayon look: `Badge`, `Button`, `Checkbox`, `Dialog`, `Dropdown`, `Switch`, and `TextField`, drawn on a shared crayon theme layer.
 
 ### Minor Changes
 
@@ -187,7 +187,6 @@
 
 - 78ca38b: Add the game and crayon themes.
   - The game theme styles `Badge`, `Button`, `Checkbox`, `Dialog`, `Dropdown`, `Switch`, `Text`, and `TextField`, with a pixel font.
-  - Adds the crayon theme.
   - `Tab` gets a selection indicator, and `TextField` gets a `multiline` prop.
   - `Checkbox` no longer takes `variant` or `rounded`.
   - Fixes the `Tab` indicator, the `Switch` animation, and the `Dialog` z-index.
