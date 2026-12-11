@@ -9,7 +9,7 @@ Radius tokens define consistent corner curvature for buttons, cards, input field
 
 ## Overview
 
-Pine provides 11 foundation radius tokens from `none` to `pill`. These map to semantic tokens (small, medium, large, xlarge, full) and to component tokens (`button.radius`, `badge.radius`, `input.radius`, `card.radius`). Each theme (basic, game, crayon) maps them to different foundation values, so the same component can look sharp in the game theme and rounded in the crayon theme.
+Pine provides 11 foundation radius tokens from `none` to `pill`. These map to semantic tokens (small, medium, large, xlarge, full) and to component tokens (`button.radius`, `badge.radius`, `input.radius`). The theme contract also defines `card.radius` for card-like containers, but no Pine component reads it yet. Each theme (basic, game, crayon) maps them to different foundation values, so the same component can look sharp in the game theme and rounded in the crayon theme.
 
 `full` (`100%`) turns a square element into a circle, such as a status dot. `pill` (`9999px`) rounds the short sides of a wide element into half-circles, so use it for pill-shaped buttons and badges.
 
