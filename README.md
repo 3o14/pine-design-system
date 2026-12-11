@@ -128,6 +128,7 @@ Render one `ThemeProvider` at the root. To show another design or mode in part o
 | [**Alert**](https://pine-design-system.vercel.app/components/alert?utm_source=readme)                       | Inline message about the page, with optional actions and dismiss |
 | [**Badge**](https://pine-design-system.vercel.app/components/badge?utm_source=readme)                       | Status labels and counts                                      |
 | [**Button**](https://pine-design-system.vercel.app/components/button?utm_source=readme)                      | Actions in `solid`, `outline`, `ghost`, and `weak` variants   |
+| [**Card**](https://pine-design-system.vercel.app/components/card?utm_source=readme) / **CardHeader** / **CardTitle** / **CardDescription** / **CardContent** / **CardFooter** | Container for related content, in `outline`, `elevated`, and `filled` styles |
 | [**Checkbox**](https://pine-design-system.vercel.app/components/checkbox?utm_source=readme)                    | Selectable input with label                                   |
 | [**Dialog**](https://pine-design-system.vercel.app/components/dialog?utm_source=readme)                      | Modal dialog with title, description, and action buttons      |
 | [**Dropdown**](https://pine-design-system.vercel.app/components/dropdown?utm_source=readme)                    | Select input with anchored popup (`side`, `align`, `sideOffset`) |

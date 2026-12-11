@@ -6,6 +6,12 @@ export {
   AlertDismissDemo,
 } from "./Alert";
 export {
+  CardDemo,
+  CardVariantDemo,
+  CardLinkDemo,
+  CardListDemo,
+} from "./Card";
+export {
   ButtonDemo,
   ButtonVariantDemo,
   ButtonSizeDemo,

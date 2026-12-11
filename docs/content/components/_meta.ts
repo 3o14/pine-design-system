@@ -2,6 +2,7 @@ export default {
   alert: "Alert",
   badge: "Badge",
   button: "Button",
+  card: "Card",
   checkbox: "Checkbox",
   dialog: "Dialog",
   dropdown: "Dropdown",

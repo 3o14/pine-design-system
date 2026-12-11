@@ -33,6 +33,8 @@ const COMPONENTS = [
   ["alert", "Alert/Alert.tsx", "AlertProps"],
   ["badge", "Badge/Badge.tsx", "BadgeProps"],
   ["button", "Button/Button.tsx", "ButtonProps"],
+  ["card", "Card/Card.tsx", "CardProps"],
+  ["card-title", "Card/Card.tsx", "CardTitleProps"],
   ["checkbox", "Checkbox/Checkbox.tsx", "CheckboxProps"],
   ["dialog", "Dialog/Dialog.tsx", "DialogProps"],
   ["dropdown", "Dropdown/Dropdown.tsx", "DropdownProps"],

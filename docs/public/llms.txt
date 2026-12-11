@@ -29,6 +29,7 @@ This file ships two ways: live at `https://pine-design-system.vercel.app/llms.tx
 - [Alert](https://pine-design-system.vercel.app/components/alert): Inline message for errors, warnings, and notices that doesn't block the page
 - [Badge](https://pine-design-system.vercel.app/components/badge): Inline status/label/tag indicator
 - [Button](https://pine-design-system.vercel.app/components/button): Primary interactive action trigger
+- [Card](https://pine-design-system.vercel.app/components/card): Container that groups related content, built from header, title, description, content, and footer parts
 - [Checkbox](https://pine-design-system.vercel.app/components/checkbox): Multi-select / agreement control
 - [Dialog](https://pine-design-system.vercel.app/components/dialog): Modal for confirmation, forms, or important information
 - [Dropdown](https://pine-design-system.vercel.app/components/dropdown): Single-select from a list of options

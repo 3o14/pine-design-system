@@ -1,0 +1,9 @@
+[
+  {
+    "name": "variant",
+    "type": "\"outline\" | \"elevated\" | \"filled\"",
+    "description": "Visual style. 'outline' (border) separates the card from the page with the least weight and suits most cards. 'elevated' (shadow) lifts a card above its surroundings, for a card that should stand out among others. 'filled' (tinted background, no border) groups content quietly, for cards placed inside another container. Default: 'outline'.",
+    "default": "\"outline\"",
+    "required": false
+  }
+]
