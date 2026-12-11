@@ -24,11 +24,19 @@ interface ChangelogRelease {
 
 const data = releases as ChangelogRelease[];
 
-/** Render inline `**bold**` and `` `code` `` spans inside a line of text. */
+/** Render inline `**bold**`, `` `code` ``, and `[text](url)` spans inside a line of text. */
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g).filter(Boolean);
   return parts.map((part, i) => {
     const key = `${keyPrefix}-${i}`;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (link) {
+      return (
+        <a key={key} href={link[2]} className="underline underline-offset-2">
+          {link[1]}
+        </a>
+      );
+    }
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
         <strong key={key} className="font-semibold text-gray-900 dark:text-gray-100">
