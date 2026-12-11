@@ -136,11 +136,7 @@
 ### Patch Changes
 
 - 945284c: Fix dark theme contrast regressions in the `weak` color token. `getWeakColor()` always mixed toward white, so in dark themes (basic/game/crayon) the `Button` outline/ghost hover background and the `Button`/`Badge` `weak` variant background collapsed to near-white, making the accent-colored text on top unreadable (e.g. `<Button intent="secondary" variant="outline">` on the game dark theme). Dark-theme `weak` tokens — including the `--pie-primary-weak` CSS variable — now mix toward black instead, restoring WCAG-acceptable contrast. Also fixes `ProgressBar`'s track background, which relied on the same token and had become nearly invisible against the dark page background as a side effect of the above fix.
-- e3a78de: Fix `intent="neutral"` using the neutral surface (background-fill) token as its
-  foreground color instead of the neutral text token, making it unreadable in dark
-  themes. Affected `Text`, and the same pattern in `Button` (outline/ghost/weak),
-  `Badge` (outline/subtle/weak), `Tab` (selected-tab text), and `Dropdown`
-  (hover/focus-ring text).
+- e3a78de: Fix `intent="neutral"` using the neutral surface (background-fill) token as its foreground color instead of the neutral text token, making it unreadable in dark themes. Affected `Text`, and the same pattern in `Button` (outline/ghost/weak), `Badge` (outline/subtle/weak), `Tab` (selected-tab text), and `Dropdown` (hover/focus-ring text).
 - 9e33c32: Fix unreadable text on `solid` `Badge` and `Button` in the game and crayon themes. The `secondary`, `success`, and `warning` intent `text` tokens were white on very light neon/pastel surfaces (as low as 1.13:1). They now use the theme's dark ink (`slate[900]` for game, `charcoal[500]` for crayon), and dark-mode `danger` uses `slate[900]` to match the basic dark theme. Every affected pair now meets WCAG AA (4.5:1). Light-mode `danger` is unchanged and tracked separately.
 - cd8236d: Fix a React hydration mismatch in `ThemeProvider` when `syncWithSystem` is on (the default): the initial theme was computed by reading `window.matchMedia` directly inside a `useState` lazy initializer, so the server (no `window`) and the client's first render (real OS preference) could disagree, producing a mismatch on every themed element. The system-theme detection now goes through `useSyncExternalStore`, which keeps the server and the client's hydration render in lockstep (falling back to `light`) and only picks up the real OS value immediately after hydration — with no regression for pure client-rendered apps (Storybook, etc.), which still get the correct theme from their very first render.
 
@@ -167,102 +163,46 @@
 
 ### Patch Changes
 
-- 4e607f4: Release pine-design-system@1.0.1 and pine-ui-kit@1.0.2 bridge
-
-  **Other Changes:**
-  - release pine-design-system@1.0.1 and pine-ui-kit@1.0.2 bridge
-  - rename package to pine-design-system and add pine-ui-kit bridge
+- 4e607f4: Publish the deprecated `pine-ui-kit@1.0.2` package, which re-exports `pine-design-system@1.0.1` so existing `pine-ui-kit` imports keep working. No component changes.
 
 ## 1.0.1
 
 ### Patch Changes
 
-- 2700bbb: rename prop and package name
-
-  package name changee
-  `pine-ui-kit` -> `pine-design-system`
-
-  prop name change
-  1. `mode` -> `theme`
-  2. `theme` -> `design`
+- 2700bbb: Rename the package from `pine-ui-kit` to `pine-design-system`, and rename the `ThemeProvider` props so each name matches what it controls. See the [migration guide](https://pine-design-system.vercel.app/migration).
+  - Light/dark mode: `mode`, `defaultMode`, and `onModeChange` are now `theme`, `defaultTheme`, and `onThemeChange`. In `useTheme()`, `mode`/`setMode` are now `theme`/`setTheme`, and the `ThemeMode` type is now `Theme`.
+  - Design (basic, game, crayon): `theme`, `defaultTheme`, and `onThemeChange` are now `design`, `defaultDesign`, and `onDesignChange`. In `useTheme()`, `theme`/`setTheme` are now `design`/`setDesign`.
 
 ## 1.0.0
 
 ### Major Changes
 
-- ca45e68: ucrayon theming TextField
-
-  **New Features:**
-  - Switch crayon theming
-  - Dropdown crayon theming
-  - crayon theming layer
-
-  **Other Changes:**
-  - crayon theming TextField
-  - delete CrayonTextureButton
-  - crayon theming Dialog
-  - crayon theming Checkbox
-  - crayon theming Button
-  - Badge crayon theming
+- ca45e68: First stable release. Every component gets a crayon look: `Badge`, `Button`, `Checkbox`, `Dialog`, `Dropdown`, `Switch`, and `TextField`, drawn on a shared crayon theme layer.
 
 ### Minor Changes
 
-- 336a9a4: Component updates and improvements
+- 336a9a4: Add the `Tab` component, and build the interactive components on Base UI.
+  - `Button`, `Checkbox`, `Dialog`, `Dropdown`, `Switch`, and `TextField` now use Base UI primitives, which improves keyboard navigation, screen reader support, and form handling.
+  - `Dialog` and `Dropdown` backdrops now render in iOS 26+ Safari.
 
-  ## New Components
-  - **Tab**: Added tab interface component for organizing content
-
-  ## Component Improvements
-  - **Base UI Migration**: Migrated all interactive components to Base UI for better accessibility and form handling
-    - Enhanced Button, Switch, Checkbox, Dialog, Dropdown, and TextField components
-    - Improved keyboard navigation and screen reader support
-    - Better form validation and state management
-
-  ## Browser Support
-  - **iOS 26+ Safari**: Added backdrop support for overlay components like Dialog and Dropdown
-
-- 78ca38b: **New Features:**
-  - Tab indicator
-  - game theming Dropdown
-  - game theming Dialog
-  - game theming Checkbox
-  - Checkbox delete prop - variant, rounded
-  - game theming Text
-  - game theming Switch
-  - TextField multiline prop
-  - game theming textfield & font
-  - game theming button
-  - crayon theme
-
-  **Bug Fixes:**
-  - tab indicator
-  - switch animation
-  - dialog z-index
-
-  **Other Changes:**
-  - game theme padding
-  - badge story
-  - badge game dark theme
-  - game badge ui
-  - game theme font
-  - crayon theme
-  - theme layer
+- 78ca38b: Add the game and crayon themes.
+  - The game theme styles `Badge`, `Button`, `Checkbox`, `Dialog`, `Dropdown`, `Switch`, `Text`, and `TextField`, with a pixel font.
+  - Adds the crayon theme.
+  - `Tab` gets a selection indicator, and `TextField` gets a `multiline` prop.
+  - `Checkbox` no longer takes `variant` or `rounded`.
+  - Fixes the `Tab` indicator, the `Switch` animation, and the `Dialog` z-index.
 
 ## 0.1.2
 
 ### Patch Changes
 
-- dbd8174: provider export
+- dbd8174: Export `ThemeProvider` and `useTheme` from the package entry.
 
 ## 0.1.1
 
 ### Patch Changes
 
-- d58af62: refactor: move ThemeProvider to providers package for better dependency hierarchy
-  - Moved ThemeProvider from components/ to providers/ package
-  - Components now use useTheme hook instead of direct ThemeContext imports
-  - Improved encapsulation and clearer dependency direction
-  - No breaking changes - public API remains unchanged
+- d58af62: Move `ThemeProvider` into its own providers module; components now read the theme through `useTheme`. No API changes.
 
 ## 0.1.0
 
