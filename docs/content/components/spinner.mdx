@@ -98,7 +98,7 @@ Don't keep a Spinner on screen indefinitely — switch to a result or error stat
 
 ### Motion
 
-In the game theme the spinner is a pixel ring drawn on an 8×8 grid, so each pixel is an eighth of the spinner size. The ring doesn't rotate: the arc moves one pixel at a time around a dithered track, like a sprite in an old game. `small` uses a solid track, because a dither at 2px pixels reads as noise. When the user has turned on `prefers-reduced-motion`, the spinner stops moving in every theme and fades slowly in and out instead, so the loading signal stays without rotation. In forced colors mode (such as Windows High Contrast) the arc and track use two distinct system colors, so the arc stays visible.
+In the game theme the spinner is a pixel ring drawn on an 8×8 grid, so each pixel is an eighth of the spinner size. The ring doesn't rotate: the arc moves one pixel at a time around a dithered track, like a sprite in an old game. `small` uses a solid track, because a dither at 2px pixels reads as noise. In the crayon theme the ring looks hand-drawn: slightly lopsided, with the bumpy edge the other crayon components share, and paper and wax grain on the stroke while the center stays clear. When the user has turned on `prefers-reduced-motion`, the spinner stops moving in every theme and fades slowly in and out instead, so the loading signal stays without rotation. In forced colors mode (such as Windows High Contrast) the arc and track use two distinct system colors, so the arc stays visible.
 
 ## Props
 
