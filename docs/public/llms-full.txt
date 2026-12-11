@@ -527,7 +527,7 @@ import { Tooltip, Button } from "pine-design-system";
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `content` | `ReactNode` | — | Required. Do not place interactive elements (links, buttons) inside — keyboard users cannot reach them. |
-| `announceAs` | `"label" \| "description"` | label if the trigger has no text, otherwise description | How screen readers hear `content` on the trigger: as its accessible name, or read after its own name while open. Never replaces the trigger's own `aria-label`/`aria-labelledby`. |
+| `announceAs` | `"label" \| "description"` | label if the trigger has no text and no name, otherwise description | How screen readers hear `content` on the trigger: as its accessible name, or read after its own name while open. Never replaces a name the trigger already has (`aria-label`, `aria-labelledby`, `<label>`, `alt`, `title`). |
 | `children` | `ReactElement` | — | Required. Trigger element; must accept a `ref`. |
 | `side` | `"top" \| "bottom" \| "left" \| "right"` | `"top"` | Auto-flips when there is not enough space. |
 | `align` | `"start" \| "center" \| "end"` | `"center"` | |

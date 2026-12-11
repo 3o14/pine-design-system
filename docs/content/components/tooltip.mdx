@@ -74,8 +74,8 @@ Not shown in the **game** theme, where the pixel-art aesthetic omits directional
 <DocTable
   headers={["Value", "Default", "Description"]}
   rows={[
-    ["`label`", "Trigger has no text", "The content becomes the trigger's accessible name"],
-    ["`description`", "Trigger has text", "The content is read after the trigger's own name while the tooltip is open"],
+    ["`label`", "Trigger has no text and no name", "The content becomes the trigger's accessible name"],
+    ["`description`", "Otherwise", "The content is read after the trigger's own name while the tooltip is open"],
   ]}
   align={["left", "left", "left"]}
 />
@@ -134,9 +134,10 @@ Pass `open` and `onOpenChange` to control visibility programmatically.
 ## Accessibility
 
 - Screen readers hear the tooltip's content on the trigger, as set by `announceAs`:
-  - **No text on the trigger** (an icon-only button): the content becomes the trigger's accessible name, so `<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold". You don't need to repeat it in `aria-label`.
-  - **Text on the trigger**: the trigger keeps its own name, and the content is read after it as a description while the tooltip is open. It opens on keyboard focus, so it is read when a screen reader moves to the trigger.
-  - Set `announceAs="label"` or `announceAs="description"` to choose one yourself. A trigger's own `aria-label` or `aria-labelledby` is never replaced, and content that only repeats the trigger's name is not read a second time.
+  - **Trigger with no text and no name** (an icon-only button): the content becomes the trigger's accessible name, so `<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold". You don't need to repeat it in `aria-label`.
+  - **Trigger with text or a name**: the trigger keeps its own name, and the content is read after it as a description while the tooltip is open. The tooltip opens on keyboard focus, so a screen reader hears it when focus moves to the trigger. It is not read when a screen reader browses the page without moving focus, so don't put anything essential in it.
+  - A name the trigger already has (`aria-label`, `aria-labelledby`, a `<label>`, `alt`, or `title`) is never replaced, even with `announceAs="label"`, which then reads the content as a description. String content that only repeats the trigger's name is not read a second time.
+- `announceAs="label"` on a trigger with visible text replaces that text as its name, so voice control users can't activate it by saying the text they see. Keep the default for such triggers.
 - With `announceAs="description"`, give the trigger its own name. Tooltip warns in the console when the trigger has none.
 - The popup has `role="tooltip"`. It opens on keyboard focus and closes on `Escape`.
 - Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
