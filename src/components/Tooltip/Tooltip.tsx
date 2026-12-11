@@ -158,9 +158,15 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	const setTriggerRef = React.useCallback(
 		(node: HTMLElement | null) => {
 			setTriggerNode(node);
-			// The callback's cleanup is returned, so React 19 runs it on unmount.
-			if (typeof ref === "function") return ref(node);
-			if (ref) ref.current = node;
+			const cleanup: unknown = typeof ref === "function" ? ref(node) : undefined;
+			if (ref && typeof ref !== "function") ref.current = node;
+			if (typeof cleanup !== "function") return;
+			// React 19 runs a returned cleanup instead of calling the ref with null, so clear
+			// the trigger node here too, then run the consumer's cleanup.
+			return () => {
+				setTriggerNode(null);
+				cleanup();
+			};
 		},
 		[ref],
 	);
