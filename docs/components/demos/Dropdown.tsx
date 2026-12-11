@@ -41,7 +41,7 @@ export function DropdownPlacementDemo() {
         <Dropdown options={dropdownOptions} side="top" placeholder="Top" />
       </div>
       <div style={{ width: "160px" }}>
-        <Dropdown options={dropdownOptions} side="right" sideOffset={8} placeholder="Right, 8px" />
+        <Dropdown options={dropdownOptions} side="right" align="center" sideOffset={8} placeholder="Right, center" />
       </div>
     </div>
   );
