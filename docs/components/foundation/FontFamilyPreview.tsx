@@ -6,13 +6,14 @@ const ROWS = [
   { theme: "basic", name: "sans (Inter)", key: "sans" },
   { theme: "basic", name: "mono (Roboto Mono)", key: "mono" },
   { theme: "game", name: "pixel (DungGeunMo)", key: "pixel" },
-  { theme: "crayon", name: "crayon (온글잎-승훈체)", key: "crayon" },
+  { theme: "crayon", name: "crayon (OnGeulip Seunghun)", key: "crayon" },
 ] satisfies ReadonlyArray<{
   theme: string;
   name: string;
   key: keyof typeof fontFamily;
 }>;
 
+// The game and crayon fonts include Hangul, so the sample shows Korean alongside Latin.
 const SAMPLE = "안녕하세요 Hello 123";
 
 export function FontFamilyPreview() {
@@ -46,7 +47,7 @@ export function FontFamilyPreview() {
         })}
       </div>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-        game and crayon themes display their fonts when web fonts (DungGeunMo, 온글잎-승훈체) are loaded.
+        The game and crayon themes show their fonts once the web fonts (DungGeunMo, OnGeulip Seunghun) have loaded.
       </p>
     </div>
   );
