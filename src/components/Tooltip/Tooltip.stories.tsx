@@ -24,6 +24,15 @@ const meta = {
 			control: "text",
 			description: "Content shown in the tooltip",
 		},
+		announceAs: {
+			control: "select",
+			options: [undefined, "label", "description"],
+			description: "How screen readers hear the content on the trigger",
+			table: {
+				type: { summary: "TooltipAnnounceAs" },
+				defaultValue: { summary: "label without trigger text, description otherwise" },
+			},
+		},
 		side: {
 			control: "select",
 			options: ["top", "bottom", "left", "right"],
