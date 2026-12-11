@@ -30,7 +30,8 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return parts.map((part, i) => {
     const key = `${keyPrefix}-${i}`;
     const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
-    if (link) {
+    // Only web, root-relative, and hash links become anchors; anything else stays text.
+    if (link && /^(?:https?:\/\/|\/|#)/.test(link[2])) {
       return (
         <a key={key} href={link[2]} className="underline underline-offset-2">
           {link[1]}
