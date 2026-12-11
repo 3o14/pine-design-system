@@ -106,11 +106,17 @@ Pass `open` and `onOpenChange` to control visibility programmatically.
   <TooltipControlledDemo />
 </ComponentPreview>
 
+## Accessibility
+
+- The popup has `role="tooltip"` and is associated with its trigger element via ARIA automatically.
+- The tooltip opens on keyboard focus and closes on `Escape`.
+- Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
+
 ## Guidelines
 
 ### When to use
 
-Use Tooltip for supplementary information that is helpful but not required. Touch and keyboard users may not have access to tooltip content; do not rely on it for anything essential.
+Use Tooltip for supplementary information that is helpful but not required. Touch screens rarely show tooltips, and screen readers read the content only as a description of the trigger; do not rely on it for anything essential.
 
 <DocTable
   headers={["Use case", "Recommended"]}
@@ -123,12 +129,6 @@ Use Tooltip for supplementary information that is helpful but not required. Touc
   ]}
   align={["left", "left"]}
 />
-
-### Accessibility
-
-- The popup has `role="tooltip"` and is associated with its trigger element via ARIA automatically.
-- The tooltip opens on keyboard focus and closes on `Escape`.
-- Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
 
 ## Props
 
