@@ -215,7 +215,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, 
 | `Card` | `variant` | `"outline" \| "elevated" \| "filled"` | `"outline"` | `outline`: border, suits most cards. `elevated`: shadow, for a card that should stand out. `filled`: tinted background, for cards inside another container. |
 | `CardTitle` | `as` | `"h2" \| "h3" \| "h4" \| "h5" \| "h6" \| "div"` | `"h3"` | Heading level that fits the page outline; `div` when it shouldn't be a heading. |
 
-All parts render plain elements (`div`, `h3`, `p`), accept their HTML attributes and `className`, and forward `ref`. **Do**: make a card open a page with a link in `CardTitle`, and render groups of cards in `ul`/`li`. **Don't**: put a click handler on the whole card; it isn't reachable by keyboard.
+All parts render plain elements (`div`, `h3`, `p`), accept their HTML attributes and `className`, and forward `ref`. **Do**: make a card open a page with a link in `CardTitle`, and render groups of cards in `ul role="list"`/`li`. In the game theme the card keeps a 4px margin for its pixel frame, so don't set `width: 100%` on it. **Don't**: put a click handler on the whole card; it isn't reachable by keyboard.
 
 ---
 

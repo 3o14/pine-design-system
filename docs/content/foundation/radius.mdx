@@ -49,7 +49,7 @@ Components with a `rounded` prop (`small`, `medium`, `large`) read component rad
   align={["left", "left", "left", "left"]}
 />
 
-[Card](/components/card) has no `rounded` prop. It reads the single `card.radius` token: `xl` (16px) in basic and `xxxl` in crayon.
+[Card](/components/card) has no `rounded` prop. It reads the single `card.radius` token: `xl` (16px) in basic and `xxxl` (32px) in crayon. In game the token is `none`, and the frame's corners are stepped with a one-cell notch.
 
 The game theme sets every component radius to `none` (0px). Its pixel frame is drawn with `box-shadow`, which `border-radius` can't round, so `rounded` steps the frame's corners instead: `small` is square, `medium` cuts a one-step notch, and `large` cuts a two-step corner. See [Shadow](/foundation/shadow) for the `pixelColor` token behind the frame.
 

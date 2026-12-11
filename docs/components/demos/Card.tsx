@@ -15,7 +15,7 @@ const row = { display: "flex", flexWrap: "wrap", gap: "1rem", width: "100%" } as
 
 export function CardDemo() {
   return (
-    <Card style={{ width: "100%", maxWidth: "360px" }}>
+    <Card style={{ maxWidth: "360px" }}>
       <CardHeader>
         <CardTitle>Starter plan</CardTitle>
         <CardDescription>For small teams getting started.</CardDescription>
@@ -46,7 +46,7 @@ export function CardVariantDemo() {
 
 export function CardLinkDemo() {
   return (
-    <Card style={{ width: "100%", maxWidth: "360px" }}>
+    <Card style={{ maxWidth: "360px" }}>
       <CardHeader>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
           <CardTitle>
@@ -63,6 +63,7 @@ export function CardLinkDemo() {
 export function CardListDemo() {
   return (
     <ul
+      role="list"
       style={{
         display: "grid",
         gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",

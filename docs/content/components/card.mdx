@@ -43,13 +43,15 @@ Groups related content, such as a plan with its price and a "Choose plan" button
   <CardVariantDemo />
 </ComponentPreview>
 
-The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: rounded corners and 16px padding in **basic**, rounder corners in **crayon**, and square corners with 12px padding in **game**. In the game theme the card draws a pixel frame outside its box (with a back plate for `elevated`) and keeps a 4px margin on every side for it, 8px on the right and bottom for `elevated`.
+The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: 16px corners and 16px padding in **basic**, 32px corners in **crayon**, and 12px padding in **game**, where the pixel frame's corners are stepped with a one-cell notch. In dark mode, where a shadow can't be seen, `elevated` uses the lighter elevated surface with a faint edge instead.
+
+In the game theme the card draws its pixel frame outside its box (with a back plate for `elevated`) and keeps a 4px margin on every side for it, 8px on the right and bottom for `elevated`. Margins add to the size, so don't set `width: 100%` or `height: 100%` on a Card; let a flex or grid container stretch it, or use `max-width`.
 
 ### Title level
 
 `CardTitle` renders an `h3` by default. Set `as` to the heading level that fits the page outline, such as `h2` for cards directly under the page's `h1`, or `div` when the title shouldn't be a heading.
 
-<ComponentPreview code={`<ul>
+<ComponentPreview code={`<ul role="list">
   <li>
     <Card>
       <CardHeader>
@@ -81,7 +83,7 @@ To make a card open a page, put a link in its title rather than a click handler 
 ## Accessibility
 
 - Card is a plain `div` with no role, so it adds nothing to what screen readers announce. Its title is a heading, which lets screen reader users jump between cards.
-- Render a group of cards inside `ul` and `li`, so screen readers announce how many there are.
+- Render a group of cards inside `ul` and `li`, so screen readers announce how many there are. Add `role="list"` to the `ul` when you remove its bullets: Safari drops list semantics from a list with `list-style: none`.
 - Pass `role="region"` with `aria-labelledby` pointing at the title only for a card that is a major section of the page; many regions make landmark navigation noisy.
 
 ## Guidelines
@@ -112,4 +114,4 @@ To make a card open a page, put a link in its title rather than a click handler 
 
 <PropsDoc component="card-title" />
 
-`CardHeader`, `CardDescription`, `CardContent`, and `CardFooter` take the attributes of the element they render (`div`, or `p` for `CardDescription`), including `className`, and forward their `ref`.
+`CardHeader`, `CardDescription`, `CardContent`, and `CardFooter` take the attributes of the element they render (`div`, or `p` for `CardDescription`), including `className`, and forward their `ref`. `CardDescription` is a paragraph, so give it text and inline elements only.
