@@ -2,6 +2,7 @@ import { style } from "@vanilla-extract/css";
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
 import { themeContract, type SelectorMap } from "@/tokens";
 import { crayonThemes, gameThemes, themeSelector } from "@/tokens/themes/themeSelector";
+import { basicDarkTheme, crayonDarkTheme } from "@/tokens/themes";
 import {
 	createCrayonAfterStyle,
 	createCrayonBaseStyle,
@@ -19,6 +20,12 @@ const surface = themeContract.color.surface;
 // The card root carries the theme class itself, so overrides compound onto `&`.
 const gameThemeSelector = themeSelector(gameThemes);
 const crayonBeforeSelector = themeSelector(crayonThemes, "&::before");
+/**
+ * Dark themes where a drop shadow can't be seen against the dark page. The game theme isn't
+ * listed: its back plate is drawn in the light pixel color, so it shows in dark mode too.
+ */
+const basicDarkSelector = themeSelector([String(basicDarkTheme)]);
+const crayonDarkBeforeSelector = themeSelector([String(crayonDarkTheme)], "&::before");
 
 /**
  * The game frame's inset, at single-class specificity. `themeSelector` compounds the theme
@@ -53,8 +60,10 @@ const rootBase = style({
 		// The pixel frame is drawn PIXEL outside the box (two steps when raised), so inset the
 		// box by the same amount. Otherwise overflow: hidden parents clip the frame.
 		[gameInsetSelector]: { margin: PIXEL },
-		// The ::before shell draws the crayon outline, so drop the straight CSS border.
-		[themeSelector(crayonThemes)]: {
+		// The ::before shell draws the crayon outline, so drop the straight CSS border. `:where()`
+		// keeps this at single-class specificity, so a consumer's `overflow` (for media that
+		// follows the radius) or margin in `className` still applies, as in the other designs.
+		[crayonThemes.map((theme) => `&:where(.${theme})`).join(", ")]: {
 			...createCrayonBaseStyle(),
 			borderColor: "transparent",
 		},
@@ -86,6 +95,17 @@ export const root = recipe({
 				backgroundColor: surface.background,
 				boxShadow: themeContract.shadow.medium,
 				selectors: {
+					// A shadow doesn't show on a dark page, so dark mode lifts the card with the
+					// lighter elevated surface and a faint edge instead. The edge keeps it apart
+					// from `filled`, which uses the same surface without one.
+					[basicDarkSelector]: {
+						backgroundColor: surface.backgroundElevated,
+						borderColor: surface.divider,
+					},
+					[crayonDarkBeforeSelector]: createCrayonBeforeStyle(
+						surface.backgroundElevated,
+						surface.divider,
+					),
 					// The back plate stands in for the drop shadow, one step down and right.
 					[gameThemeSelector]: createGameFrame(
 						createPixelFrameRaised(themeContract.shadow.pixelColor),

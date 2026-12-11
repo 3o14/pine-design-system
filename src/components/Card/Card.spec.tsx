@@ -4,7 +4,7 @@ import { createRef } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./Card";
 import * as styles from "./Card.css";
 import { ThemeProvider } from "@/providers";
-import { basicLightTheme, gameLightTheme } from "@/tokens/themes";
+import { basicDarkTheme, basicLightTheme, crayonDarkTheme, gameLightTheme } from "@/tokens/themes";
 
 const renderCard = (props: React.ComponentProps<typeof Card> = {}) =>
 	render(
@@ -41,6 +41,17 @@ describe("Card", () => {
 				</Card>,
 			);
 			expect(screen.getByRole("heading", { level: 2, name: "Billing" })).toBeInTheDocument();
+		});
+
+		it.each(["h2", "h4", "h5", "h6"] as const)("renders the title as %s", (as) => {
+			render(
+				<Card>
+					<CardTitle as={as}>Billing</CardTitle>
+				</Card>,
+			);
+			expect(
+				screen.getByRole("heading", { level: Number(as[1]), name: "Billing" }),
+			).toBeInTheDocument();
 		});
 
 		it("renders the title as plain text with as='div'", () => {
@@ -106,7 +117,7 @@ describe("Card", () => {
 			const refs = {
 				card: createRef<HTMLDivElement>(),
 				header: createRef<HTMLDivElement>(),
-				title: createRef<HTMLHeadingElement>(),
+				title: createRef<HTMLElement>(),
 				description: createRef<HTMLParagraphElement>(),
 				content: createRef<HTMLDivElement>(),
 				footer: createRef<HTMLDivElement>(),
@@ -130,6 +141,16 @@ describe("Card", () => {
 		});
 	});
 
+	it("forwards the title ref to a div with as='div'", () => {
+		const ref = createRef<HTMLElement>();
+		render(
+			<Card>
+				<CardTitle as="div" ref={ref}>Billing</CardTitle>
+			</Card>,
+		);
+		expect(ref.current).toBeInstanceOf(HTMLDivElement);
+	});
+
 	describe("Theming", () => {
 		it("carries the nearest provider's theme class", () => {
 			render(
@@ -142,6 +163,18 @@ describe("Card", () => {
 			const card = screen.getByTestId("card");
 			expect(card).toHaveClass(gameLightTheme);
 			expect(card).not.toHaveClass(basicLightTheme);
+		});
+
+		it.each([
+			["crayon", "dark", crayonDarkTheme],
+			["basic", "dark", basicDarkTheme],
+		] as const)("carries the %s %s theme class", (design, theme, themeClass) => {
+			render(
+				<ThemeProvider design={design} theme={theme} syncWithSystem={false}>
+					<Card data-testid="card" variant="elevated">Card</Card>
+				</ThemeProvider>,
+			);
+			expect(screen.getByTestId("card")).toHaveClass(themeClass, styles.root({ variant: "elevated" }));
 		});
 	});
 });

@@ -90,7 +90,9 @@ export const WithLinkTitle: Story = {
 
 export const Grid: Story = {
 	render: (args) => (
+		// role="list" keeps list semantics in Safari, which drops them with list-style: none.
 		<ul
+			role="list"
 			style={{
 				display: "grid",
 				gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
@@ -111,6 +113,19 @@ export const Grid: Story = {
 				</li>
 			))}
 		</ul>
+	),
+};
+
+export const NarrowContainer: Story = {
+	render: (args) => (
+		<div style={{ width: "240px", overflow: "hidden", outline: "1px dashed currentColor" }}>
+			<Card {...args}>
+				<CardHeader>
+					<CardTitle>Fits its container</CardTitle>
+					<CardDescription>No overflow in any design, including the game frame.</CardDescription>
+				</CardHeader>
+			</Card>
+		</div>
 	),
 };
 

@@ -57,7 +57,7 @@ export const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
 
 CardHeader.displayName = "CardHeader";
 
-export interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
+export interface CardTitleProps extends React.HTMLAttributes<HTMLElement> {
 	/**
 	 * Element to render. Pick the heading level that fits the page outline, for example 'h2'
 	 * for cards directly under the page's h1. Use 'div' when the title should not be a
@@ -67,17 +67,21 @@ export interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement>
 }
 
 /** Card's title, rendered as a heading (`h3` by default). */
-export const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
-	({ as: Component = "h3", className, ...rest }, ref) => (
-		<Component {...rest} ref={ref} className={clsx(styles.title, className)} />
-	),
+export const CardTitle = React.forwardRef<HTMLElement, CardTitleProps>(
+	// createElement takes the element name as a string, so one HTMLElement ref fits every
+	// `as` value; JSX would type the ref by the union of their element types.
+	({ as = "h3", className, ...rest }, ref) =>
+		React.createElement(as, { ...rest, ref, className: clsx(styles.title, className) }),
 );
 
 CardTitle.displayName = "CardTitle";
 
 export type CardDescriptionProps = React.HTMLAttributes<HTMLParagraphElement>;
 
-/** Short supporting text under the title, in a muted color. */
+/**
+ * Short supporting text under the title, in a muted color. It renders a `p`, so pass text and
+ * inline elements only; a block element such as a list inside it is invalid HTML.
+ */
 export const CardDescription = React.forwardRef<HTMLParagraphElement, CardDescriptionProps>(
 	({ className, ...rest }, ref) => (
 		<p {...rest} ref={ref} className={clsx(styles.description, className)} />
