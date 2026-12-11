@@ -413,6 +413,21 @@ describe("Tooltip", () => {
 			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold"));
 		});
 
+		it("follows the trigger when its element is replaced", async () => {
+			const { rerender } = render(
+				<Tooltip content="Save the document">
+					<button>Save</button>
+				</Tooltip>,
+			);
+			expect(screen.getByRole("button")).toHaveAccessibleName("Save");
+			rerender(
+				<Tooltip content="Save the document">
+					<a href="#save"><BoldIcon /></a>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("link")).toHaveAccessibleName("Save the document"));
+		});
+
 		it("follows text that changes inside the trigger", async () => {
 			const CopyButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
 				(props, ref) => {

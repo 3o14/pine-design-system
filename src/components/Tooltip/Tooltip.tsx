@@ -151,11 +151,13 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	className,
 }, ref) => {
 	const portalThemeProps = usePortalThemeProps();
-	const triggerNodeRef = React.useRef<HTMLElement | null>(null);
+	// Kept in state so the DOM inspection below follows the trigger when its element is
+	// replaced (a different element type, a key change, or a child that renders late).
+	const [triggerNode, setTriggerNode] = React.useState<HTMLElement | null>(null);
 	// Base UI types the trigger as a button, but `children` can be any element.
 	const setTriggerRef = React.useCallback(
 		(node: HTMLElement | null) => {
-			triggerNodeRef.current = node;
+			setTriggerNode(node);
 			// The callback's cleanup is returned, so React 19 runs it on unmount.
 			if (typeof ref === "function") return ref(node);
 			if (ref) ref.current = node;
@@ -173,7 +175,7 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	// child (an icon swapped for "Copied", translated text) without this component
 	// re-rendering, so read them on mount and whenever the trigger's subtree changes.
 	useIsomorphicLayoutEffect(() => {
-		const node = triggerNodeRef.current;
+		const node = triggerNode;
 		if (!node) return;
 		const update = () => {
 			const next = inspectTrigger(node, injectedRef.current);
@@ -191,7 +193,7 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 			attributeFilter: ["aria-label", "aria-labelledby", "aria-hidden", "hidden", "alt", "title"],
 		});
 		return () => observer.disconnect();
-	}, []);
+	}, [triggerNode]);
 
 	const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false);
 	// A disabled tooltip closes; drop the open state so it doesn't come back when re-enabled.
@@ -230,7 +232,7 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 		if (mode === "label") {
 			if (contentText !== undefined) {
 				ariaProps["aria-label"] = contentText;
-			} else if (domInfo !== undefined) {
+			} else if (domInfo !== undefined && triggerNode) {
 				ariaProps["aria-labelledby"] = labelId;
 				renderHiddenLabel = true;
 			}
@@ -266,11 +268,13 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 			    or nest invalidly. `hidden` plus display: none keeps it out of view and the reading
 			    order even under author CSS; aria-labelledby still reads it. */}
 			{renderHiddenLabel &&
+				triggerNode &&
 				ReactDOM.createPortal(
 					<span id={labelId} hidden style={{ display: "none" }}>
 						{content}
 					</span>,
-					document.body,
+					// The trigger's own document, so the reference resolves inside iframes too.
+					triggerNode.ownerDocument.body,
 				)}
 			<BaseTooltip.Portal
 				{...portalThemeProps}
