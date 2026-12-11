@@ -64,10 +64,17 @@ Controls the input field size.
     ["`small`", "", "For dense forms."],
     ["`medium`", "✓", "General form use."],
     ["`large`", "", "When a larger input area is needed."],
-    ["`xlarge`", "", "When a large input area is needed."],
+    ["`xlarge`", "", "For prominent single inputs, such as a search field."],
   ]}
   align={["left", "center", "left"]}
 />
+
+<ComponentPreview code={`<TextField label="Small" size="small" placeholder="Small" />
+<TextField label="Medium" size="medium" placeholder="Medium" />
+<TextField label="Large" size="large" placeholder="Large" />
+<TextField label="XLarge" size="xlarge" placeholder="XLarge" />`}>
+  <TextFieldSizeDemo />
+</ComponentPreview>
 
 ### Rounded
 
@@ -84,6 +91,12 @@ In the game theme, `rounded` steps the corners of the pixel frame instead of cur
   ]}
   align={["left", "center", "left"]}
 />
+
+<ComponentPreview code={`<TextField label="Small" rounded="small" placeholder="Small" />
+<TextField label="Medium" rounded="medium" placeholder="Medium" />
+<TextField label="Large" rounded="large" placeholder="Large" />`}>
+  <TextFieldRoundedDemo />
+</ComponentPreview>
 
 ### Multiline
 

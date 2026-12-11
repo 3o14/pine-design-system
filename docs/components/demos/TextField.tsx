@@ -30,6 +30,27 @@ export function TextFieldStatusDemo() {
   );
 }
 
+export function TextFieldSizeDemo() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "240px" }}>
+      <TextField label="Small" size="small" placeholder="Small" />
+      <TextField label="Medium" size="medium" placeholder="Medium" />
+      <TextField label="Large" size="large" placeholder="Large" />
+      <TextField label="XLarge" size="xlarge" placeholder="XLarge" />
+    </div>
+  );
+}
+
+export function TextFieldRoundedDemo() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "240px" }}>
+      <TextField label="Small" rounded="small" placeholder="Small" />
+      <TextField label="Medium" rounded="medium" placeholder="Medium" />
+      <TextField label="Large" rounded="large" placeholder="Large" />
+    </div>
+  );
+}
+
 export function TextFieldMultilineDemo() {
   return (
     <div style={{ width: "300px" }}>

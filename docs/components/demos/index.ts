@@ -64,6 +64,8 @@ export {
   TextFieldDemo,
   TextFieldVariantDemo,
   TextFieldStatusDemo,
+  TextFieldSizeDemo,
+  TextFieldRoundedDemo,
   TextFieldMultilineDemo,
 } from "./TextField";
 export {
