@@ -30,6 +30,8 @@ export { DialogDemo, DialogSizeDemo, DialogRoundedDemo } from "./Dialog";
 export {
   DropdownDemo,
   DropdownSizeDemo,
+  DropdownRoundedDemo,
+  DropdownPlacementDemo,
 } from "./Dropdown";
 export {
   ProgressBarDemo,

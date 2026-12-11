@@ -7,7 +7,7 @@ description: "Accessible React Dropdown (select) component built on Base UI Sele
 
 A dropdown selection component for choosing one option from many. Built on [Base UI Select](https://base-ui.com/react/components/select) for keyboard navigation and screen reader accessibility.
 
-Consider radio buttons when there are 5 or fewer options or when all options need to be visible at once.
+Consider a group of radio buttons (`<input type="radio">`) when there are 5 or fewer options or when all options need to be visible at once.
 
 ## Preview
 
@@ -59,11 +59,36 @@ In the game theme, `rounded` steps the corners of the pixel frame instead of cur
   align={["left", "center", "left"]}
 />
 
+<ComponentPreview code={`<Dropdown options={options} rounded="small" placeholder="Small" />
+<Dropdown options={options} rounded="medium" placeholder="Medium" />
+<Dropdown options={options} rounded="large" placeholder="Large" />`}>
+  <DropdownRoundedDemo />
+</ComponentPreview>
+
+### Placement
+
+The popup opens below the trigger by default and flips to the other side when there isn't room. `side` picks the side (`top`, `bottom`, `left`, `right`), `align` lines it up with the start, center, or end of the trigger along that side, and `sideOffset` sets the gap in pixels.
+
+<DocTable
+  headers={["Prop", "Type", "Default"]}
+  rows={[
+    ["`side`", '`"top" | "bottom" | "left" | "right"`', '`"bottom"`'],
+    ["`align`", '`"start" | "center" | "end"`', '`"start"`'],
+    ["`sideOffset`", "`number`", "`4`"],
+  ]}
+  align={["left", "left", "center"]}
+/>
+
+<ComponentPreview code={`<Dropdown options={options} side="top" placeholder="Top" />
+<Dropdown options={options} side="right" sideOffset={8} placeholder="Right, 8px" />`}>
+  <DropdownPlacementDemo />
+</ComponentPreview>
+
 ## Guidelines
 
-### Dropdown vs Radio
+### Dropdown vs radio buttons
 
-Use **Dropdown** when there are many options (6 or more) or when space is limited. Use **Radio** when there are few options (5 or fewer) and you want all choices visible at once.
+Use **Dropdown** when there are many options (6 or more) or when space is limited. Use **radio buttons** when there are few options (5 or fewer) and you want all choices visible at once.
 
 ### Controlled vs Uncontrolled
 
