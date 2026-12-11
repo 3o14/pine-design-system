@@ -26,8 +26,11 @@ export {
   CheckboxIntentDemo,
   CheckboxSizeDemo,
 } from "./Checkbox";
-export { DialogDemo, DialogSizeDemo } from "./Dialog";
-export { DropdownDemo, DropdownSizeDemo } from "./Dropdown";
+export { DialogDemo, DialogSizeDemo, DialogRoundedDemo } from "./Dialog";
+export {
+  DropdownDemo,
+  DropdownSizeDemo,
+} from "./Dropdown";
 export {
   ProgressBarDemo,
   ProgressBarSizeDemo,
