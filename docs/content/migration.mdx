@@ -63,6 +63,8 @@ const { mode, setMode, theme, setTheme } = useTheme();
 const { theme, setTheme, design, setDesign } = useTheme();
 ```
 
+As before the rename, `defaultTheme` (formerly `defaultMode`) applies only with `syncWithSystem={false}`; otherwise the provider follows the OS setting.
+
 <DocTable
   headers={["pine-ui-kit 1.0.0", "pine-design-system", "Values"]}
   rows={[
