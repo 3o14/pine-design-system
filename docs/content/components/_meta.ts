@@ -1,7 +1,7 @@
 export default {
   alert: "Alert",
-  button: "Button",
   badge: "Badge",
+  button: "Button",
   checkbox: "Checkbox",
   dialog: "Dialog",
   dropdown: "Dropdown",

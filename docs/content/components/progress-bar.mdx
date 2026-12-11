@@ -96,6 +96,10 @@ By default `showValue` renders a percentage. Pass `formatValue` to customize the
   <ProgressBarFormatDemo />
 </ComponentPreview>
 
+## Accessibility
+
+The `label` prop is **required**. The WAI-ARIA `progressbar` role mandates an accessible name, so `label` is both rendered as visible text and used as the accessible name. When customizing the value text with `formatValue`, keep it concise so the screen-reader announcement stays clear.
+
 ## Guidelines
 
 ### Determinate vs indeterminate
@@ -106,10 +110,6 @@ By default `showValue` renders a percentage. Pass `formatValue` to customize the
 ### Game theme
 
 In the game theme the bar is a row of ten cells inside a pixel frame, and each cell stands for 10% of the range. Progress fills whole cells and rounds down, so the bar only looks full when the task is done: 99% shows nine cells. Pair the bar with `showValue` when the exact number matters. An indeterminate bar moves a group of three lit cells across one cell at a time.
-
-### Accessibility
-
-The `label` prop is **required**. The WAI-ARIA `progressbar` role mandates an accessible name, so `label` is both rendered as visible text and used as the accessible name. When customizing the value text with `formatValue`, keep it concise so the screen-reader announcement stays clear.
 
 ## Props
 

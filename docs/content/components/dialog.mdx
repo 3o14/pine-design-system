@@ -41,12 +41,12 @@ Controls the maximum width of the dialog.
     ["`medium`", "✓", "General forms or information dialogs"],
     ["`large`", "", "Complex forms or detailed content dialogs"],
     ["`xlarge`", "", "Dialogs with a lot of content"],
-    ["`full`", "", "Full-screen dialog"],
+    ["`full`", "", "Spans the viewport width, minus a 1rem margin on each side; the height follows the content"],
   ]}
   align={["left", "center", "left"]}
 />
 
-<ComponentPreview code={`<Dialog open={open} onOpenChange={setOpen} title="Size: small" size="small" actions={[...]}>
+<ComponentPreview code={`<Dialog open={open} onOpenChange={setOpen} title="Size: small" size="small" actions={[…]}>
   <p>Dialog body content.</p>
 </Dialog>`}>
   <DialogSizeDemo />
@@ -54,7 +54,7 @@ Controls the maximum width of the dialog.
 
 ### Rounded
 
-Controls the corner radius of the dialog.
+Controls the corner radius of the dialog. In the game theme the dialog's pixel frame is always square, so `rounded` has no effect there.
 
 <DocTable
   headers={["Value", "Default", "Description"]}
@@ -66,23 +66,35 @@ Controls the corner radius of the dialog.
   align={["left", "center", "left"]}
 />
 
+<ComponentPreview code={`<Dialog open={open} onOpenChange={setOpen} title="Rounded: large" rounded="large" actions={[…]}>
+  <p>Dialog body content.</p>
+</Dialog>`}>
+  <DialogRoundedDemo />
+</ComponentPreview>
+
+### Escape
+
+`closeOnEscape={false}` keeps the dialog open when Escape is pressed. The dialog stays modal: focus stays in it and the page behind doesn't scroll.
+
+### Attributes and ref
+
+Other HTML attributes, such as `id`, `aria-*`, and `data-*`, go to the dialog element, and so does a `ref`.
+
+## Accessibility
+
+- Focus moves into the dialog when it opens and stays there until it closes. The page behind doesn't scroll.
+- `title` names the dialog for screen readers, and `description` describes it. Without a `title`, give the dialog an `aria-label`. With a `title`, an `aria-label` is ignored.
+- The close button (hidden with `showCloseButton={false}`) is named "Close". Set `closeLabel` to change it, for example to translate it.
+
 ## Guidelines
 
 ### Confirmation dialogs
 
-Always get user confirmation for irreversible actions (delete, reset, etc.). In such cases, include a `danger` intent button in `actions` and set `closeOnOverlayClick: false`.
+Always get user confirmation for irreversible actions (delete, reset, etc.). In such cases, include a `danger` intent button in `actions` and set `closeOnOverlayClick={false}`.
 
 ### Form dialogs
 
-Use `closeOnOverlayClick: false` when the dialog contains a form. This prevents users from accidentally losing their input.
-
-### Attributes and ref
-
-Other HTML attributes, such as `id`, `aria-*`, and `data-*`, go to the dialog element, and so does a `ref`. `title` names the dialog for screen readers; without a `title`, give it an `aria-label`. With a `title`, an `aria-label` is ignored.
-
-### Escape
-
-`closeOnEscape: false` keeps the dialog open when Escape is pressed. The dialog stays modal: focus stays in it and the page behind doesn't scroll.
+Use `closeOnOverlayClick={false}` when the dialog contains a form. This prevents users from accidentally losing their input.
 
 ## Props
 

@@ -1,1 +1,3 @@
 .vercel
+# Generated from the root CHANGELOG.md by scripts/generate-changelog.mjs (predev/prebuild)
+content/changelog.json

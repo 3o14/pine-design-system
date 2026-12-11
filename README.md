@@ -114,7 +114,7 @@ The game and crayon stylesheets (`style-game.css`, `style-crayon.css`) are loade
 | ---------------- | --------------------------------- | --------- | --------------------------------------------------------------------- |
 | `defaultDesign`  | `"basic" \| "game" \| "crayon"`   | `"basic"` | Initial design (uncontrolled)                                         |
 | `design`         | `"basic" \| "game" \| "crayon"`   | —         | Design (controlled), use with `onDesignChange`                        |
-| `defaultTheme`   | `"light" \| "dark"`               | —         | Initial color mode, used when `syncWithSystem` is `false`             |
+| `defaultTheme`   | `"light" \| "dark"`               | `"light"` | Initial color mode, used when `syncWithSystem` is `false`             |
 | `theme`          | `"light" \| "dark"`               | —         | Color mode (controlled), use with `onThemeChange`                     |
 | `syncWithSystem` | `boolean`                         | `true`    | Follow the OS color scheme until the theme is set manually            |
 | `primaryColor`   | `string`                          | —         | Hex color that generates a custom primary palette (e.g. `"#6366f1"`)  |
@@ -125,6 +125,7 @@ Render one `ThemeProvider` at the root. To show another design or mode in part o
 
 | Component                       | Description                                                   |
 | ------------------------------- | ------------------------------------------------------------- |
+| [**Alert**](https://pine-design-system.vercel.app/components/alert?utm_source=readme)                       | Inline message about the page, with optional actions and dismiss |
 | [**Badge**](https://pine-design-system.vercel.app/components/badge?utm_source=readme)                       | Status labels and counts                                      |
 | [**Button**](https://pine-design-system.vercel.app/components/button?utm_source=readme)                      | Actions in `solid`, `outline`, `ghost`, and `weak` variants   |
 | [**Checkbox**](https://pine-design-system.vercel.app/components/checkbox?utm_source=readme)                    | Selectable input with label                                   |
@@ -136,12 +137,13 @@ Render one `ThemeProvider` at the root. To show another design or mode in part o
 | [**Tab**](https://pine-design-system.vercel.app/components/tab?utm_source=readme)                         | Tabbed navigation with accessible panels                      |
 | [**Text**](https://pine-design-system.vercel.app/components/text?utm_source=readme)                        | Typography primitive with size, weight, and intent            |
 | [**TextField**](https://pine-design-system.vercel.app/components/text-field?utm_source=readme)                   | Text input and textarea with validation states                |
+| [**Toast**](https://pine-design-system.vercel.app/components/toast?utm_source=readme) / **ToastProvider**       | Brief notifications from `useToast()`, stacked or anchored to an element |
 | [**Tooltip**](https://pine-design-system.vercel.app/components/tooltip?utm_source=readme) / **TooltipProvider** | Hover and focus popups, with shared open delay for groups   |
 
 Most components share the same vocabulary of props:
 
 - `intent` — `primary | secondary | success | warning | danger | neutral`
-- `size` — `small | medium | large` (plus `xlarge` on `Button`)
+- `size` — `small | medium | large` (plus `xlarge` on `Badge`, `Button`, `Checkbox`, `Switch`, and `TextField`)
 - `rounded` — `small | medium | large` (`large` is a full pill; in `game` the steps notch the pixel frame's corners)
 - `className` — merged with the component's own classes
 
@@ -197,7 +199,10 @@ cd pine-design-system
 pnpm install
 pnpm run storybook   # Storybook on http://localhost:6006
 pnpm run test        # Vitest
+pnpm run docs        # Docs site on http://localhost:3000
 ```
+
+The docs site's Changelog page reads `docs/content/changelog.json`, which `pnpm run docs` and `pnpm run docs:build` generate from `CHANGELOG.md`. It isn't committed, so run one of them before starting Next.js another way.
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feat/amazing-feature`)

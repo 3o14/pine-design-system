@@ -18,6 +18,13 @@ function normalize(text) {
   return text.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/**
+ * A line that starts a block rather than continuing a sentence: a bulleted or numbered list,
+ * a heading, a blockquote, a code fence, a table row, or a full-line bold label
+ * ("**New Features:**").
+ */
+const STRUCTURAL_LINE = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|```|~~~|\||\*\*[^*]+\*\*:?\s*$)/;
+
 /** "### Patch Changes" -> "patch" */
 function sectionType(heading) {
   const lower = heading.toLowerCase();
@@ -44,14 +51,17 @@ function parseChangelog(markdown) {
   let section = null;
   let entry = null;
   let bodyLines = null;
+  let inSummary = false;
+  let summaryFirstLine = "";
 
   const flushBody = () => {
     if (entry && bodyLines) {
-      // Drop body bullets that merely repeat the entry summary (P1: dedup).
-      const summaryNorm = normalize(entry.summary);
+      // Drop body bullets that merely repeat the entry summary (P1: dedup). Compare against
+      // the summary's first line too, since a hard-wrapped summary is joined into one.
+      const repeats = new Set([normalize(entry.summary), normalize(summaryFirstLine)]);
       const deduped = bodyLines.filter((line) => {
         const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
-        return !(bullet && normalize(bullet[1]) === summaryNorm);
+        return !(bullet && repeats.has(normalize(bullet[1])));
       });
       const trimmed = trimBlankEdges(deduped);
       entry.body = trimmed.length > 0 ? trimmed.join("\n") : undefined;
@@ -92,12 +102,22 @@ function parseChangelog(markdown) {
         : { hash: "", summary: rest.trim() };
       section.entries.push(entry);
       bodyLines = [];
+      inSummary = true;
+      summaryFirstLine = entry.summary;
       continue;
     }
 
-    // Indented continuation -> part of the current entry's body (dedent by 2).
+    // Indented continuation (dedent by 2). Lines before the first blank line
+    // continue a summary that the changeset hard-wrapped, unless they start a
+    // list, a heading, or a bold label; everything after is the entry's body.
     if (entry && bodyLines) {
-      bodyLines.push(line.replace(/^ {2}/, ""));
+      const content = line.replace(/^ {2}/, "");
+      if (inSummary && content.trim() !== "" && !STRUCTURAL_LINE.test(content)) {
+        entry.summary = `${entry.summary} ${content.trim()}`;
+        continue;
+      }
+      inSummary = false;
+      bodyLines.push(content);
     }
   }
 

@@ -48,6 +48,16 @@ export function BadgeSizeDemo() {
   );
 }
 
+export function BadgeRoundedDemo() {
+  return (
+    <>
+      <Badge rounded="small" intent="primary">Small</Badge>
+      <Badge rounded="medium" intent="primary">Medium</Badge>
+      <Badge rounded="large" intent="primary">Large</Badge>
+    </>
+  );
+}
+
 export function BadgeDotDemo() {
   return (
     <>

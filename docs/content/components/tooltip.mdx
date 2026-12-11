@@ -106,16 +106,22 @@ Pass `open` and `onOpenChange` to control visibility programmatically.
   <TooltipControlledDemo />
 </ComponentPreview>
 
+## Accessibility
+
+- The popup has `role="tooltip"`, but the trigger doesn't reference it (no `aria-describedby`), so screen readers don't announce the tooltip's content. Give the trigger its own accessible name, such as `aria-label` on an icon-only button, and treat the tooltip as a visual hint.
+- The tooltip opens on keyboard focus and closes on `Escape`.
+- Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
+
 ## Guidelines
 
 ### When to use
 
-Use Tooltip for supplementary information that is helpful but not required. Touch and keyboard users may not have access to tooltip content; do not rely on it for anything essential.
+Use Tooltip for supplementary information that is helpful but not required. Touch screens rarely show tooltips, and screen readers don't announce them (see [Accessibility](#accessibility)); do not rely on it for anything essential.
 
 <DocTable
   headers={["Use case", "Recommended"]}
   rows={[
-    ["Label an icon-only button", <strong>Tooltip</strong>],
+    ["Show the name of an icon-only button", <span><strong>Tooltip</strong>, plus <code>aria-label</code> on the button</span>],
     ["Show a keyboard shortcut", <strong>Tooltip</strong>],
     ["Provide field hints", <strong>TextField helperText</strong>],
     ["Confirm a destructive action", <strong>Dialog</strong>],
@@ -123,12 +129,6 @@ Use Tooltip for supplementary information that is helpful but not required. Touc
   ]}
   align={["left", "left"]}
 />
-
-### Accessibility
-
-- The popup has `role="tooltip"` and is associated with its trigger element via ARIA automatically.
-- The tooltip opens on keyboard focus and closes on `Escape`.
-- Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
 
 ## Props
 

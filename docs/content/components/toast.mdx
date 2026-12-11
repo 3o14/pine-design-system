@@ -224,7 +224,7 @@ Confirm "Changes saved" with a Toast. Show form errors with an Alert. Ask "Delet
 
 An anchored toast looks like a [Tooltip](/components/tooltip), but they answer different questions.
 
-- **Tooltip**: what an element is or does, such as "Copy link" on an icon button. It shows on hover or focus, hides when the pointer or focus leaves, and is read as the element's description. Touch screens rarely show it.
+- **Tooltip**: what an element is or does, such as "Copy link" on an icon button. It shows on hover or focus and hides when the pointer or focus leaves. Touch screens rarely show it, and screen readers don't announce it, so the element needs its own accessible name.
 - **Anchored toast**: what just happened, such as "Copied" after the button is pressed. Your code shows it, it stays until its timeout or until it is closed, and screen readers announce it when it appears.
 
 One button can have both: the tooltip names it, and the toast confirms the press. Don't put "Copied" in a tooltip, since touch and screen reader users won't get it, and don't put a description in a toast, since no one can see it before pressing.

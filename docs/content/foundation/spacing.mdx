@@ -19,9 +19,9 @@ Bar width is proportional to the token value in pixels.
 
 ## Theme Adapters
 
-All themes share the same foundation spacing scale, but semantic padding for components differs by theme.
+All themes share the same foundation spacing scale, but component padding differs by theme.
 
-**Button** — has four size variants (`small`, `medium`, `large`, `xlarge`) with theme-specific padding:
+**Button, TextField, and Dropdown** — pad by `size` (vertical, then horizontal). The game theme uses the next smaller size's padding from `medium` up, and `small` drops to `xxxs xs`. Dropdown has no `xlarge`.
 
 <DocTable
   headers={["Theme", "small", "medium", "large", "xlarge"]}
@@ -32,20 +32,19 @@ All themes share the same foundation spacing scale, but semantic padding for com
   align={["left", "left", "left", "left", "left"]}
 />
 
-**Card and Input** — use a single padding value (no size variants):
+## Component Mapping
+
+The `ThemeProvider`'s `design` prop selects the active theme, and components apply the foundation spacing tokens above by size. The theme contract also carries component padding tokens per theme (`button.padding`, `input.padding`, and `card.padding` for card-like containers). Components don't read them yet; their values are:
 
 <DocTable
-  headers={["Component", "basic / crayon", "game"]}
+  headers={["Token", "basic / crayon", "game"]}
   rows={[
-    ["Card", "`md` (16px)", "`sm` (12px)"],
-    ["Input", "`sm` (12px)", "`xs` (8px)"],
+    ["`button.padding`", "Same as the Button row above", "Same as the Button row above"],
+    ["`input.padding`", "`sm` (12px)", "`xs` (8px)"],
+    ["`card.padding`", "`md` (16px)", "`sm` (12px)"],
   ]}
   align={["left", "left", "left"]}
 />
-
-## Component Mapping
-
-The `ThemeProvider`'s `design` prop selects the active theme. Semantic spacing used by components (such as `button.padding.small`, `card.padding`, `input.padding`) is then resolved to the foundation spacing tokens shown above.
 
 ## Guidelines
 

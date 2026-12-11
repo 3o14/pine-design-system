@@ -79,17 +79,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   rows={[
     ["`defaultDesign`", '`"basic" | "game" | "crayon"`', '`"basic"`', "Initial design concept (uncontrolled)."],
     ["`design`", '`"basic" | "game" | "crayon"`', "—", <span>Design concept (controlled). Use with <code>onDesignChange</code>.</span>],
-    ["`defaultTheme`", '`"light" | "dark"`', "—", "Initial color mode (uncontrolled)."],
+    ["`onDesignChange`", "`(design) => void`", "—", <span>Called when <code>setDesign</code> from <code>useTheme()</code> picks a design.</span>],
+    ["`defaultTheme`", '`"light" | "dark"`', '`"light"`', <span>Initial color mode (uncontrolled), used when <code>syncWithSystem</code> is <code>false</code>.</span>],
     ["`theme`", '`"light" | "dark"`', "—", <span>Color mode (controlled). Use with <code>onThemeChange</code>.</span>],
+    ["`onThemeChange`", "`(theme) => void`", "—", <span>Called when <code>setTheme</code> from <code>useTheme()</code> picks a mode. While <code>theme</code> is uncontrolled, <code>syncWithSystem</code> is on, and <code>setTheme</code> hasn't been called, it is also called with the OS scheme on mount and whenever that scheme changes.</span>],
     ["`syncWithSystem`", "`boolean`", "`true`", <span>Follows the OS color scheme when <code>theme</code> is uncontrolled. Set to <code>false</code> to use <code>defaultTheme</code> instead.</span>],
     ["`primaryColor`", "`string`", "—", <span>Hex color to customize the primary palette (e.g. <code>"#6366f1"</code>).</span>],
+    ["`className`", "`string`", "—", <span>Class for the <code>&lt;div&gt;</code> the provider renders around its children.</span>],
+    ["`style`", "`CSSProperties`", "—", <span>Inline style for that <code>&lt;div&gt;</code>.</span>],
+    ["`applyGlobal`", "`boolean`", "—", <span><strong>Deprecated.</strong> The outermost provider sets the theme class on <code>&lt;html&gt;</code> on its own. Passing it logs a warning, and it will be removed in the next major version.</span>],
   ]}
   align={["left", "left", "center", "left"]}
 />
 
 ```tsx
-<ThemeProvider design="game" defaultTheme="dark">
-  {/* Game style + dark mode */}
+<ThemeProvider design="game" defaultTheme="dark" syncWithSystem={false}>
+  {/* Game style + dark mode, ignoring the OS setting */}
 </ThemeProvider>
 ```
 
