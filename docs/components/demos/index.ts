@@ -19,6 +19,7 @@ export {
   BadgeVariantDemo,
   BadgeIntentDemo,
   BadgeSizeDemo,
+  BadgeRoundedDemo,
   BadgeDotDemo,
 } from "./Badge";
 export {
