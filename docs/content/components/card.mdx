@@ -1,0 +1,117 @@
+---
+title: Card
+description: "React Card component for grouping related content, with header, title, description, content, and footer parts and outline, elevated, and filled styles in every theme."
+---
+
+# Card
+
+Groups related content, such as a plan with its price and a "Choose plan" button, in one container. Build it from its parts: `CardHeader` holds `CardTitle` and `CardDescription`, followed by `CardContent` and `CardFooter`. Every part is optional, and a Card can hold any content.
+
+## Preview
+
+<ComponentPreview code={`<Card>
+  <CardHeader>
+    <CardTitle>Starter plan</CardTitle>
+    <CardDescription>For small teams getting started.</CardDescription>
+  </CardHeader>
+  <CardContent>Up to 5 projects, 10 GB of storage, and email support.</CardContent>
+  <CardFooter>
+    <Button>Choose plan</Button>
+    <Button variant="ghost" intent="neutral">Compare plans</Button>
+  </CardFooter>
+</Card>`}>
+  <CardDemo />
+</ComponentPreview>
+
+## Examples
+
+### Variant
+
+<DocTable
+  headers={["Value", "Default", "Description"]}
+  rows={[
+    ["`outline`", "✓", "Border. Separates the card from the page with the least weight; suits most cards."],
+    ["`elevated`", "", "Shadow, no border. Lifts a card above its surroundings, for a card that should stand out."],
+    ["`filled`", "", "Tinted background, no border. Groups content quietly, such as a card inside another container."],
+  ]}
+  align={["left", "center", "left"]}
+/>
+
+<ComponentPreview code={`<Card variant="outline">…</Card>
+<Card variant="elevated">…</Card>
+<Card variant="filled">…</Card>`}>
+  <CardVariantDemo />
+</ComponentPreview>
+
+The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: 16px corners and 16px padding in **basic**, 32px corners in **crayon**, and 12px padding in **game**, where the pixel frame's corners are stepped with a one-cell notch. In dark mode, where a shadow can't be seen, `elevated` uses the lighter elevated surface with a faint edge instead.
+
+In the game theme the card draws its pixel frame outside its box (with a back plate for `elevated`) and keeps a 4px margin on every side for it, 8px on the right and bottom for `elevated`. Margins add to the size, so don't set `width: 100%` or `height: 100%` on a Card; let a flex or grid container stretch it, or use `max-width`.
+
+### Title level
+
+`CardTitle` renders an `h3` by default. Set `as` to the heading level that fits the page outline, such as `h2` for cards directly under the page's `h1`, or `div` when the title shouldn't be a heading.
+
+<ComponentPreview code={`<ul role="list">
+  <li>
+    <Card>
+      <CardHeader>
+        <CardTitle as="h4">Analytics</CardTitle>
+        <CardDescription>Manage analytics for your workspace.</CardDescription>
+      </CardHeader>
+    </Card>
+  </li>
+  …
+</ul>`}>
+  <CardListDemo />
+</ComponentPreview>
+
+### Linking a card
+
+To make a card open a page, put a link in its title rather than a click handler on the card. A link is reachable by keyboard and announced as a link, and other controls in the card keep working.
+
+<ComponentPreview code={`<Card>
+  <CardHeader>
+    <CardTitle>
+      <a href="/projects/design-system">Design system</a>
+    </CardTitle>
+    <CardDescription>Updated 2 hours ago</CardDescription>
+  </CardHeader>
+</Card>`}>
+  <CardLinkDemo />
+</ComponentPreview>
+
+## Accessibility
+
+- Card is a plain `div` with no role, so it adds nothing to what screen readers announce. Its title is a heading, which lets screen reader users jump between cards.
+- Render a group of cards inside `ul` and `li`, so screen readers announce how many there are. Add `role="list"` to the `ul` when you remove its bullets: Safari drops list semantics from a list with `list-style: none`.
+- Pass `role="region"` with `aria-labelledby` pointing at the title only for a card that is a major section of the page; many regions make landmark navigation noisy.
+
+## Guidelines
+
+### When to use
+
+<DocTable
+  headers={["Use case", "Recommended"]}
+  rows={[
+    ["A summary of one item with its actions, such as a plan or a project", <strong>Card</strong>],
+    ["A message about something that happened", <strong>Alert</strong>],
+    ["Content the user must respond to before continuing", <strong>Dialog</strong>],
+    ["Rows of the same fields to compare", "A table or a list"],
+  ]}
+  align={["left", "left"]}
+/>
+
+- Keep one main action per card, in `CardFooter`.
+- Use one variant for cards of the same kind on a page.
+
+## Props
+
+### Card
+
+<PropsDoc component="card" />
+
+### CardTitle
+
+<PropsDoc component="card-title" />
+
+`CardHeader`, `CardDescription`, `CardContent`, and `CardFooter` take the attributes of the element they render (`div`, or `p` for `CardDescription`), including `className`, and forward their `ref`. `CardDescription` is a paragraph, so give it text and inline elements only.

@@ -191,6 +191,34 @@ import { Button } from "pine-design-system";
 
 ---
 
+### Card
+
+Container that groups related content, such as a plan with its price and action. Compose it from `CardHeader` (holding `CardTitle` and `CardDescription`), `CardContent`, and `CardFooter`; every part is optional and any content can go inside. Radius and padding come from the `card.radius` and `card.padding` tokens.
+
+```tsx
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Button } from "pine-design-system";
+
+<Card>
+  <CardHeader>
+    <CardTitle>Starter plan</CardTitle>
+    <CardDescription>For small teams getting started.</CardDescription>
+  </CardHeader>
+  <CardContent>Up to 5 projects and 10 GB of storage.</CardContent>
+  <CardFooter>
+    <Button>Choose plan</Button>
+  </CardFooter>
+</Card>
+```
+
+| Component | Prop | Type | Default | Description |
+|---|---|---|---|---|
+| `Card` | `variant` | `"outline" \| "elevated" \| "filled"` | `"outline"` | `outline`: border, suits most cards. `elevated`: shadow, for a card that should stand out. `filled`: tinted background, for cards inside another container. |
+| `CardTitle` | `as` | `"h2" \| "h3" \| "h4" \| "h5" \| "h6" \| "div"` | `"h3"` | Heading level that fits the page outline; `div` when it shouldn't be a heading. |
+
+All parts render plain elements (`div`, `h3`, `p`), accept their HTML attributes and `className`, and forward `ref`. **Do**: make a card open a page with a link in `CardTitle`, and render groups of cards in `ul role="list"`/`li`. In the game theme the card keeps a 4px margin for its pixel frame, so don't set `width: 100%` on it. **Don't**: put a click handler on the whole card; it isn't reachable by keyboard.
+
+---
+
 ### Checkbox
 
 Selection control for choosing one or more options or agreeing to terms. Built on Base UI Checkbox.
