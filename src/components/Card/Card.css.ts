@@ -26,6 +26,14 @@ const crayonBeforeSelector = themeSelector(crayonThemes, "&::before");
  */
 const basicDarkSelector = themeSelector([String(basicDarkTheme)]);
 const crayonDarkBeforeSelector = themeSelector([String(crayonDarkTheme)], "&::before");
+/**
+ * Crayon light. Its `surface.outline` (cream 300) and `backgroundElevated` (white) are nearly
+ * white, so a card drawn with them disappears on a light page. The shell takes the neutral
+ * border and surface colors instead. Each rule sits after the generic crayon one: both have
+ * the same specificity, so the later one wins.
+ */
+const crayonLightBeforeSelector = themeSelector([crayonThemes[0]], "&::before");
+const neutral = themeContract.color.neutral;
 
 /**
  * The game frame's inset, at single-class specificity. `themeSelector` compounds the theme
@@ -99,6 +107,7 @@ export const root = recipe({
 						themeContract.shadow.pixelColor,
 					),
 					[crayonBeforeSelector]: createCrayonBeforeStyle(surface.background, surface.outline),
+					[crayonLightBeforeSelector]: createCrayonBeforeStyle(surface.background, neutral.border),
 				} satisfies SelectorMap,
 			},
 			elevated: {
@@ -123,6 +132,8 @@ export const root = recipe({
 						marginBottom: `calc(2 * ${PIXEL})`,
 					},
 					[crayonBeforeSelector]: createCrayonBeforeStyle(surface.background, surface.outline, false),
+					// The drop shadow alone can't outline the bumpy shell, so light mode draws its edge.
+					[crayonLightBeforeSelector]: createCrayonBeforeStyle(surface.background, neutral.border),
 					// After the generic crayon rule: both have the same specificity, so the later
 					// one wins and dark mode gets the elevated surface.
 					[crayonDarkBeforeSelector]: createCrayonBeforeStyle(
@@ -144,6 +155,8 @@ export const root = recipe({
 						surface.outline,
 						false,
 					),
+					// White on a light page can't be seen, so light mode fills with the cream surface.
+					[crayonLightBeforeSelector]: createCrayonBeforeStyle(neutral.surface, neutral.border, false),
 				} satisfies SelectorMap,
 			},
 		},
