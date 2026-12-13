@@ -73,6 +73,7 @@ export {
   TooltipSideDemo,
   TooltipArrowDemo,
   TooltipRichContentDemo,
+  TooltipAnnounceDemo,
   TooltipDisabledDemo,
   TooltipProviderDemo,
   TooltipControlledDemo,
