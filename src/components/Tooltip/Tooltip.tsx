@@ -35,7 +35,7 @@ export interface TooltipProps {
 	 * `value`) is never replaced: in `label` mode the content is read as a description instead.
 	 * String content that repeats the trigger's name is not read again. The default is picked
 	 * once the trigger has rendered in the browser, so server-rendered HTML has no name until
-	 * hydration; set `announceAs="label"` or an `aria-label` if it must. Rich content used as a
+	 * hydration; set `announceAs="label"` with string content, or an `aria-label`, if it must. Rich content used as a
 	 * label is also rendered in a hidden copy, so keep ids and effects out of it.
 	 */
 	announceAs?: TooltipAnnounceAs;
@@ -298,12 +298,18 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	}, [leavesTriggerUnnamed]);
 
 	// Without a ref to the trigger, Tooltip can't read it, so an icon-only trigger stays unnamed.
+	// Checked after a task rather than on mount, so a child that renders its element from its own
+	// effect (one commit later) isn't reported.
 	React.useEffect(() => {
-		if (triggerSeenRef.current) return;
-		console.warn(
-			"[pine-ui-kit] Tooltip's trigger did not receive a ref, so Tooltip can't tell whether it has a " +
-				"name and can't name it with the content. The trigger must forward its ref to a DOM element.",
-		);
+		const timer = setTimeout(() => {
+			if (triggerSeenRef.current) return;
+			console.warn(
+				"[pine-ui-kit] Tooltip's trigger did not receive a ref, so Tooltip can't tell whether it has a " +
+					"name and can't name it with the content. The trigger must forward its ref to a DOM element. " +
+					"If it renders its element later on purpose, render the Tooltip once it does.",
+			);
+		});
+		return () => clearTimeout(timer);
 	}, []);
 
 	return (

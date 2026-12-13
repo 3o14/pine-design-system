@@ -676,6 +676,24 @@ describe("Tooltip", () => {
 			warn.mockRestore();
 		});
 
+		it("does not warn about the ref when the trigger renders its element a commit later", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			const LateButton = React.forwardRef<HTMLButtonElement, React.ComponentProps<"button">>((props, ref) => {
+				const [ready, setReady] = React.useState(false);
+				React.useEffect(() => setReady(true), []);
+				return ready ? <button {...props} ref={ref} /> : null;
+			});
+			render(
+				<Tooltip content="Bold">
+					<LateButton><BoldIcon /></LateButton>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(screen.getByRole("button")).toHaveAccessibleName("Bold"));
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			expect(warn).not.toHaveBeenCalled();
+			warn.mockRestore();
+		});
+
 		it("does not warn when the trigger is named", async () => {
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(
