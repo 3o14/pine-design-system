@@ -81,7 +81,7 @@ describe("Card", () => {
 			expect(screen.getByTestId("card")).toHaveClass(styles.root({ variant: "outline" }));
 		});
 
-		it.each(["outline", "elevated", "filled"] as const)("applies the %s variant", (variant) => {
+		it.each(["outline", "filled"] as const)("applies the %s variant", (variant) => {
 			renderCard({ variant });
 			expect(screen.getByTestId("card")).toHaveClass(styles.root({ variant }));
 		});
@@ -171,10 +171,10 @@ describe("Card", () => {
 		] as const)("carries the %s %s theme class", (design, theme, themeClass) => {
 			render(
 				<ThemeProvider design={design} theme={theme} syncWithSystem={false}>
-					<Card data-testid="card" variant="elevated">Card</Card>
+					<Card data-testid="card" variant="filled">Card</Card>
 				</ThemeProvider>,
 			);
-			expect(screen.getByTestId("card")).toHaveClass(themeClass, styles.root({ variant: "elevated" }));
+			expect(screen.getByTestId("card")).toHaveClass(themeClass, styles.root({ variant: "filled" }));
 		});
 	});
 });

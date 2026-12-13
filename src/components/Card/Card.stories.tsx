@@ -3,7 +3,7 @@ import { Button } from "../Button";
 import { Badge } from "../Badge";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./Card";
 
-const VARIANTS = ["outline", "elevated", "filled"] as const;
+const VARIANTS = ["outline", "filled"] as const;
 
 const meta = {
 	title: "Layout/Card",
@@ -19,7 +19,7 @@ const meta = {
 		variant: {
 			control: "select",
 			options: VARIANTS,
-			description: "Visual style: border (outline), shadow (elevated), or tinted background (filled)",
+			description: "Visual style: border (outline) or tinted background (filled)",
 			table: {
 				type: { summary: "CardVariant" },
 				defaultValue: { summary: "outline" },

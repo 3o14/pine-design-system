@@ -32,7 +32,7 @@ export function CardDemo() {
 export function CardVariantDemo() {
   return (
     <div style={row}>
-      {(["outline", "elevated", "filled"] as const).map((variant) => (
+      {(["outline", "filled"] as const).map((variant) => (
         <Card key={variant} variant={variant} style={{ flex: "1 1 180px" }}>
           <CardHeader>
             <CardTitle>{variant[0].toUpperCase() + variant.slice(1)}</CardTitle>

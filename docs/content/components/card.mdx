@@ -1,6 +1,6 @@
 ---
 title: Card
-description: "React Card component for grouping related content, with header, title, description, content, and footer parts and outline, elevated, and filled styles in every theme."
+description: "React Card component for grouping related content, with header, title, description, content, and footer parts and outline and filled styles in every theme."
 ---
 
 # Card
@@ -31,21 +31,19 @@ Groups related content, such as a plan with its price and a "Choose plan" button
   headers={["Value", "Default", "Description"]}
   rows={[
     ["`outline`", "✓", "Border. Separates the card from the page with the least weight; suits most cards."],
-    ["`elevated`", "", "Shadow, no border. Lifts a card above its surroundings, for a card that should stand out."],
     ["`filled`", "", "Tinted background, no border. Groups content quietly, such as a card inside another container."],
   ]}
   align={["left", "center", "left"]}
 />
 
 <ComponentPreview code={`<Card variant="outline">…</Card>
-<Card variant="elevated">…</Card>
 <Card variant="filled">…</Card>`}>
   <CardVariantDemo />
 </ComponentPreview>
 
-The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: 16px corners and 16px padding in **basic**, 32px corners in **crayon**, and 12px padding in **game**, where the pixel frame's corners are stepped with a one-cell notch. In dark mode, where a shadow can't be seen, `elevated` uses the lighter elevated surface with a faint edge instead.
+The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: 16px corners and 16px padding in **basic**, 32px corners in **crayon**, and 12px padding in **game**, where the pixel frame's corners are stepped with a one-cell notch.
 
-In the game theme the card draws its pixel frame outside its box (with a back plate for `elevated`) and keeps a 4px margin on every side for it, 8px on the right and bottom for `elevated`. Margins add to the size, so don't set `width: 100%` or `height: 100%` on a Card; let a flex or grid container stretch it, or use `max-width`.
+In the game theme the card draws its pixel frame outside its box and keeps a 4px margin on every side for it. Margins add to the size, so don't set `width: 100%` or `height: 100%` on a Card; let a flex or grid container stretch it, or use `max-width`.
 
 ### Title level
 

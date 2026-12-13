@@ -4,21 +4,20 @@ import * as styles from "./Card.css";
 import { lightTheme } from "@/tokens";
 import { useTheme } from "@/providers";
 
-export type CardVariant = "outline" | "elevated" | "filled";
+export type CardVariant = "outline" | "filled";
 export type CardTitleElement = "h2" | "h3" | "h4" | "h5" | "h6" | "div";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 	/**
 	 * Visual style. 'outline' (border) separates the card from the page with the least weight
-	 * and suits most cards. 'elevated' (shadow) lifts a card above its surroundings, for a card
-	 * that should stand out among others. 'filled' (tinted background, no border) groups content
-	 * quietly, for cards placed inside another container. Default: 'outline'.
+	 * and suits most cards. 'filled' (tinted background, no border) groups content quietly, for
+	 * cards placed inside another container. Default: 'outline'.
 	 */
 	variant?: CardVariant;
 }
 
 /**
- * Card groups related content, such as a summary with its actions, in a bordered or raised
+ * Card groups related content, such as a summary with its actions, in a bordered or tinted
  * container. Compose it from `CardHeader` (with `CardTitle` and `CardDescription`),
  * `CardContent`, and `CardFooter`, or put any content inside.
  *
@@ -27,7 +26,7 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
  * in its title instead of a click handler on the card, so it stays reachable by keyboard.
  *
  * @param CardProps
- * @param variant - Visual style: outline, elevated, filled (default "outline")
+ * @param variant - Visual style: outline, filled (default "outline")
  */
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
 	({ variant = "outline", className, ...rest }, ref) => {

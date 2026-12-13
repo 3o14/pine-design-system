@@ -2,7 +2,6 @@ import { style } from "@vanilla-extract/css";
 import { recipe, type RecipeVariants } from "@vanilla-extract/recipes";
 import { themeContract, type SelectorMap } from "@/tokens";
 import { crayonThemes, gameThemes, themeSelector } from "@/tokens/themes/themeSelector";
-import { basicDarkTheme, crayonDarkTheme } from "@/tokens/themes";
 import {
 	createCrayonAfterStyle,
 	createCrayonBaseStyle,
@@ -12,7 +11,6 @@ import {
 	PIXEL,
 	createPixelCornerFill,
 	createPixelFrame,
-	createPixelFrameRaised,
 } from "@/tokens/themes/gamePixel.css";
 
 const surface = themeContract.color.surface;
@@ -21,16 +19,11 @@ const surface = themeContract.color.surface;
 const gameThemeSelector = themeSelector(gameThemes);
 const crayonBeforeSelector = themeSelector(crayonThemes, "&::before");
 /**
- * Dark themes where a drop shadow can't be seen against the dark page. The game theme isn't
- * listed: its back plate is drawn in the light pixel color, so it shows in dark mode too.
- */
-const basicDarkSelector = themeSelector([String(basicDarkTheme)]);
-const crayonDarkBeforeSelector = themeSelector([String(crayonDarkTheme)], "&::before");
-/**
  * Crayon light. Its `surface.outline` (cream 300) and `backgroundElevated` (white) are nearly
  * white, so a card drawn with them disappears on a light page. The shell takes the neutral
  * border and surface colors instead. Each rule sits after the generic crayon one: both have
  * the same specificity, so the later one wins.
+ * Dark mode keeps the surface tokens, which already stand apart from the dark page.
  */
 const crayonLightBeforeSelector = themeSelector([crayonThemes[0]], "&::before");
 const neutral = themeContract.color.neutral;
@@ -67,8 +60,7 @@ const rootBase = style({
 	overflowWrap: "anywhere",
 	position: "relative",
 	selectors: {
-		// The pixel frame is drawn PIXEL outside the box (two steps when raised), so inset the
-		// box by the same amount. Otherwise overflow: hidden parents clip the frame.
+		// The pixel frame is drawn PIXEL outside the box, so inset the box by the same amount. Otherwise overflow: hidden parents clip the frame.
 		[gameInsetSelector]: { margin: PIXEL },
 		// The ::before shell draws the crayon fill and outline, so drop the straight CSS
 		// background and border. This must outrank the variants' colors, so it keeps the theme
@@ -108,38 +100,6 @@ export const root = recipe({
 					),
 					[crayonBeforeSelector]: createCrayonBeforeStyle(surface.background, surface.outline),
 					[crayonLightBeforeSelector]: createCrayonBeforeStyle(surface.background, neutral.border),
-				} satisfies SelectorMap,
-			},
-			elevated: {
-				backgroundColor: surface.background,
-				boxShadow: themeContract.shadow.medium,
-				selectors: {
-					// A shadow doesn't show on a dark page, so dark mode lifts the card with the
-					// lighter elevated surface and a faint edge instead. The edge keeps it apart
-					// from `filled`, which uses the same surface without one.
-					[basicDarkSelector]: {
-						backgroundColor: surface.backgroundElevated,
-						borderColor: surface.divider,
-					},
-					// The back plate stands in for the drop shadow, one step down and right.
-					[gameThemeSelector]: createGameFrame(
-						createPixelFrameRaised(themeContract.shadow.pixelColor),
-						themeContract.shadow.pixelColor,
-					),
-					// The back plate reaches one more step past the frame on the right and bottom.
-					[gameInsetSelector]: {
-						marginRight: `calc(2 * ${PIXEL})`,
-						marginBottom: `calc(2 * ${PIXEL})`,
-					},
-					[crayonBeforeSelector]: createCrayonBeforeStyle(surface.background, surface.outline, false),
-					// The drop shadow alone can't outline the bumpy shell, so light mode draws its edge.
-					[crayonLightBeforeSelector]: createCrayonBeforeStyle(surface.background, neutral.border),
-					// After the generic crayon rule: both have the same specificity, so the later
-					// one wins and dark mode gets the elevated surface.
-					[crayonDarkBeforeSelector]: createCrayonBeforeStyle(
-						surface.backgroundElevated,
-						surface.divider,
-					),
 				} satisfies SelectorMap,
 			},
 			filled: {
