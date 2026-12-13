@@ -5,7 +5,7 @@ description: "React Card component for grouping related content, with header, ti
 
 # Card
 
-Groups related content, such as a plan with its price and a "Choose plan" button, in one container. Build it from its parts: `CardHeader` holds `CardTitle` and `CardDescription`, followed by `CardContent` and `CardFooter`. Every part is optional, and a Card can hold any content.
+Groups related content, such as a plan with its price and a "Choose plan" button, in one container. Build it from its parts: `CardHeader` holds `CardTitle` and `CardDescription`, followed by `CardContent` and `CardFooter`. Every part is optional, and a Card can hold any content. Card stacks its direct children with a gap between them, so wrap inline content, such as text with a link or emphasis, in `CardContent` or another element to keep it on one line.
 
 ## Preview
 
@@ -41,9 +41,11 @@ Groups related content, such as a plan with its price and a "Choose plan" button
   <CardVariantDemo />
 </ComponentPreview>
 
-The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: 16px corners and 16px padding in **basic**, 32px corners in **crayon**, and 12px padding in **game**, where the pixel frame's corners are stepped with a one-cell notch.
+The corner radius and padding come from the theme's `card.radius` and `card.padding` tokens: 16px corners and 16px padding in **basic**, 32px corners and 16px padding in **crayon**, and square corners with 12px padding in **game**, where the pixel frame's corners are stepped with a one-cell notch.
 
 In the game theme the card draws its pixel frame outside its box and keeps a 4px margin on every side for it. Margins add to the size, so don't set `width: 100%` or `height: 100%` on a Card; let a flex or grid container stretch it, or use `max-width`.
+
+In the crayon theme the card's fill and edge are drawn by a hand-drawn shell behind the content, from the theme's colors. A `background` set through `className` doesn't show there; use `variant` to change the look.
 
 ### Title level
 
@@ -65,7 +67,7 @@ In the game theme the card draws its pixel frame outside its box and keeps a 4px
 
 ### Linking a card
 
-To make a card open a page, put a link in its title rather than a click handler on the card. A link is reachable by keyboard and announced as a link, and other controls in the card keep working.
+To make a card open a page, put a link in its title rather than a click handler on the card. A link is reachable by keyboard and announced as a link, and other controls in the card keep working. The title styles the link for you: it keeps the title's color with an underline, and shows a focus ring in the title's color.
 
 <ComponentPreview code={`<Card>
   <CardHeader>

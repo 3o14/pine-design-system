@@ -20,6 +20,8 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
  * Card groups related content, such as a summary with its actions, in a bordered or tinted
  * container. Compose it from `CardHeader` (with `CardTitle` and `CardDescription`),
  * `CardContent`, and `CardFooter`, or put any content inside.
+ * Card stacks its direct children with a gap, so wrap inline content (text with links or
+ * emphasis) in `CardContent` or another element to keep it on one line.
  *
  * Card is a plain `div`. Pass `role`, or render a list of cards inside `ul`/`li`, when the
  * cards need meaning for assistive technology. To make a whole card open a page, put a link

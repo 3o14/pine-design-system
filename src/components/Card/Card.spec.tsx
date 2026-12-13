@@ -139,16 +139,16 @@ describe("Card", () => {
 			expect(refs.content.current).toHaveTextContent("Body");
 			expect(refs.footer.current).toHaveTextContent("Footer");
 		});
-	});
 
-	it("forwards the title ref to a div with as='div'", () => {
-		const ref = createRef<HTMLElement>();
-		render(
-			<Card>
-				<CardTitle as="div" ref={ref}>Billing</CardTitle>
-			</Card>,
-		);
-		expect(ref.current).toBeInstanceOf(HTMLDivElement);
+		it("forwards the title ref to a div with as='div'", () => {
+			const ref = createRef<HTMLElement>();
+			render(
+				<Card>
+					<CardTitle as="div" ref={ref}>Billing</CardTitle>
+				</Card>,
+			);
+			expect(ref.current).toBeInstanceOf(HTMLDivElement);
+		});
 	});
 
 	describe("Theming", () => {

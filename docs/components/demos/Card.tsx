@@ -35,7 +35,7 @@ export function CardVariantDemo() {
       {(["outline", "filled"] as const).map((variant) => (
         <Card key={variant} variant={variant} style={{ flex: "1 1 180px" }}>
           <CardHeader>
-            <CardTitle>{variant[0].toUpperCase() + variant.slice(1)}</CardTitle>
+            <CardTitle as="h4">{variant[0].toUpperCase() + variant.slice(1)}</CardTitle>
             <CardDescription>Card with the {variant} variant.</CardDescription>
           </CardHeader>
         </Card>
@@ -49,7 +49,7 @@ export function CardLinkDemo() {
     <Card style={{ maxWidth: "360px" }}>
       <CardHeader>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-          <CardTitle>
+          <CardTitle as="h4">
             <a href="#link">Design system</a>
           </CardTitle>
           <Badge intent="success" variant="weak">Active</Badge>

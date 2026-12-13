@@ -52,7 +52,7 @@ export const Variants: Story = {
 			{VARIANTS.map((variant) => (
 				<Card {...args} key={variant} variant={variant} style={{ width: "240px" }}>
 					<CardHeader>
-						<CardTitle>{variant}</CardTitle>
+						<CardTitle>{variant[0].toUpperCase() + variant.slice(1)}</CardTitle>
 						<CardDescription>Card with the {variant} variant.</CardDescription>
 					</CardHeader>
 				</Card>
