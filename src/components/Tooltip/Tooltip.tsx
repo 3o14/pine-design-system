@@ -31,9 +31,12 @@ export interface TooltipProps {
 	 * name, so voice control users can no longer say what they see. `description` reads it after
 	 * the trigger's own name while the tooltip is open. When omitted, Tooltip uses `label` for a
 	 * trigger with no text and no name, and `description` otherwise. A name the trigger already
-	 * has (`aria-label`, `aria-labelledby`, a `<label>`, `alt`, `title`) is never replaced: in
-	 * `label` mode the content is read as a description instead. String content that repeats
-	 * the trigger's name is not read again.
+	 * has (`aria-label`, `aria-labelledby`, a `<label>`, `alt`, `title`, an input button's
+	 * `value`) is never replaced: in `label` mode the content is read as a description instead.
+	 * String content that repeats the trigger's name is not read again. The default is picked
+	 * once the trigger has rendered in the browser, so server-rendered HTML has no name until
+	 * hydration; set `announceAs="label"` or an `aria-label` if it must. Rich content used as a
+	 * label is also rendered in a hidden copy, so keep ids and effects out of it.
 	 */
 	announceAs?: TooltipAnnounceAs;
 	/** Trigger element. Must accept a `ref`, which Tooltip forwards to it. */
@@ -56,7 +59,10 @@ export interface TooltipProps {
 	defaultOpen?: boolean;
 	/** Callback fired when the open state changes. Pair with `open` for controlled usage. */
 	onOpenChange?: (open: boolean) => void;
-	/** Disables the tooltip entirely — it will not render. Default: false. */
+	/**
+	 * Disables the tooltip: the popup never opens. The content still names an icon-only trigger.
+	 * Default: false.
+	 */
 	disabled?: boolean;
 	className?: string;
 }
@@ -115,10 +121,33 @@ function inspectTrigger(node: HTMLElement, injected: TriggerProps): TriggerInfo 
 		(ariaLabel && ariaLabel !== injected["aria-label"] ? ariaLabel : undefined) ??
 		(labelledBy && labelledBy !== injected["aria-labelledby"] ? "" : undefined) ??
 		(labels && labels.length > 0 ? Array.from(labels, (label) => label.textContent ?? "").join(" ") : undefined) ??
-		(node instanceof HTMLImageElement && node.alt ? node.alt : undefined) ??
+		((node instanceof HTMLImageElement || isImageInput(node)) && node.alt ? node.alt : undefined) ??
 		readDescendantName(node) ??
 		(node.title || undefined);
-	return { text: readableText(node).trim(), ownName };
+	return { text: (readInputButtonText(node) ?? readableText(node)).trim(), ownName };
+}
+
+function isImageInput(node: HTMLElement): node is HTMLInputElement {
+	return node instanceof HTMLInputElement && node.type === "image";
+}
+
+/**
+ * The text an `<input>` button shows: its `value`, or the browser's default label for a submit,
+ * reset, or image input without one. Undefined for any other element.
+ */
+function readInputButtonText(node: HTMLElement): string | undefined {
+	if (!(node instanceof HTMLInputElement)) return undefined;
+	switch (node.type) {
+		case "button":
+			return node.value;
+		case "submit":
+		case "image":
+			return node.value || "Submit";
+		case "reset":
+			return node.value || "Reset";
+		default:
+			return undefined;
+	}
 }
 
 /** The child's text when it is a plain string or number, read before the DOM exists. */
@@ -154,9 +183,11 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	// Kept in state so the DOM inspection below follows the trigger when its element is
 	// replaced (a different element type, a key change, or a child that renders late).
 	const [triggerNode, setTriggerNode] = React.useState<HTMLElement | null>(null);
+	const triggerSeenRef = React.useRef(false);
 	// Base UI types the trigger as a button, but `children` can be any element.
 	const setTriggerRef = React.useCallback(
 		(node: HTMLElement | null) => {
+			if (node) triggerSeenRef.current = true;
 			setTriggerNode(node);
 			const cleanup: unknown = typeof ref === "function" ? ref(node) : undefined;
 			if (ref && typeof ref !== "function") ref.current = node;
@@ -196,7 +227,7 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 			childList: true,
 			characterData: true,
 			attributes: true,
-			attributeFilter: ["aria-label", "aria-labelledby", "aria-hidden", "hidden", "alt", "title"],
+			attributeFilter: ["aria-label", "aria-labelledby", "aria-hidden", "hidden", "alt", "title", "value", "type"],
 		});
 		return () => observer.disconnect();
 	}, [triggerNode]);
@@ -212,13 +243,18 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 
 	const popupId = React.useId();
 	const labelId = React.useId();
-	const trigger: TriggerInfo = domInfo ?? {
-		text: readStaticText(childProps.children) ?? "",
-		ownName: childProps["aria-label"] ?? (childProps["aria-labelledby"] ? "" : undefined),
+	// The child's own name props are read on every render, ahead of the DOM. Once Tooltip has set
+	// `aria-label` on the element, a label the child adds later doesn't change the DOM (the
+	// injected one still wins), so the observer alone would never see it.
+	const childOwnName = childProps["aria-label"] || (childProps["aria-labelledby"] ? "" : undefined);
+	const trigger: TriggerInfo = {
+		text: domInfo?.text ?? readStaticText(childProps.children) ?? "",
+		ownName: childOwnName ?? domInfo?.ownName,
 	};
 	const hasOwnName = trigger.ownName !== undefined;
 	const contentText = typeof content === "string" ? content : undefined;
-	const hasContent = content !== null && content !== undefined && content !== false && content !== "";
+	const hasContent =
+		typeof content === "string" ? content.trim() !== "" : content != null && typeof content !== "boolean";
 	// Before the DOM is read, a trigger whose children aren't plain text is unknown; the
 	// description mode it falls back to changes nothing until the tooltip opens.
 	const textKnown = domInfo !== undefined || readStaticText(childProps.children) !== undefined;
@@ -250,15 +286,25 @@ export const Tooltip = React.forwardRef<HTMLElement, TooltipProps>(({
 	}
 	injectedRef.current = ariaProps;
 
-	const leavesTriggerUnnamed = mode === "description" && domInfo !== undefined && !hasOwnName && trigger.text === "";
+	const namesTrigger = ariaProps["aria-label"] !== undefined || ariaProps["aria-labelledby"] !== undefined;
+	const leavesTriggerUnnamed = domInfo !== undefined && !hasOwnName && trigger.text === "" && !namesTrigger;
 	React.useEffect(() => {
 		if (!leavesTriggerUnnamed) return;
 		console.warn(
-			'[pine-ui-kit] Tooltip with announceAs="description" wraps a trigger that has no accessible name, ' +
-				'so screen readers announce it as an unnamed control. Give the trigger an aria-label, or use ' +
-				'announceAs="label" to name it with the tooltip content.',
+			"[pine-ui-kit] Tooltip wraps a trigger that has no accessible name, and its content doesn't " +
+				"name it, so screen readers announce an unnamed control. Give the trigger an aria-label, or " +
+				'give the Tooltip text content with announceAs="label" (or leave announceAs unset).',
 		);
 	}, [leavesTriggerUnnamed]);
+
+	// Without a ref to the trigger, Tooltip can't read it, so an icon-only trigger stays unnamed.
+	React.useEffect(() => {
+		if (triggerSeenRef.current) return;
+		console.warn(
+			"[pine-ui-kit] Tooltip's trigger did not receive a ref, so Tooltip can't tell whether it has a " +
+				"name and can't name it with the content. The trigger must forward its ref to a DOM element.",
+		);
+	}, []);
 
 	return (
 		<BaseTooltip.Root

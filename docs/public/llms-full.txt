@@ -535,9 +535,9 @@ import { Tooltip, Button } from "pine-design-system";
 | `open` | `boolean` | — | Controlled — pair with `onOpenChange`. |
 | `defaultOpen` | `boolean` | — | |
 | `onOpenChange` | `(open: boolean) => void` | — | |
-| `disabled` | `boolean` | `false` | Tooltip does not render at all. |
+| `disabled` | `boolean` | `false` | The popup never opens. The content still names an icon-only trigger. |
 
-An icon-only trigger is named by string `content` (`<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold"), so no matching `aria-label` is needed.
+An icon-only trigger is named by string `content` (`<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold"), so no matching `aria-label` is needed. Names the trigger already has (`aria-label`, `<label>`, `alt`, `title`, an `<input>` button's `value`) are kept, and the content is read as a description instead. The trigger must forward its `ref`, and server-rendered HTML gets the name only after hydration unless `announceAs="label"` is set.
 
 **When to use vs. alternatives**: label an icon-only button → Tooltip. Show a keyboard shortcut → Tooltip. Field hints → `TextField`'s `helperText`, not Tooltip. Confirm a destructive action → `Dialog`, not Tooltip. Form validation errors → `TextField`'s `status` + `helperText`, not Tooltip.
 

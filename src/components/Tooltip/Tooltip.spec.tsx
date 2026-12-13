@@ -582,6 +582,100 @@ describe("Tooltip", () => {
 			warn.mockRestore();
 		});
 
+		it("keeps an aria-label the trigger gets after mount", async () => {
+			const { rerender } = render(
+				<Tooltip content="Bold">
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleName("Bold"));
+			rerender(
+				<Tooltip content="Bold">
+					<button aria-label="Toggle bold"><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(button).toHaveAccessibleName("Toggle bold"));
+		});
+
+		it("keeps the trigger's aria-label when the content stops repeating it", async () => {
+			const { rerender } = render(
+				<Tooltip content="Bold">
+					<button aria-label="Bold"><BoldIcon /></button>
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleName("Bold"));
+			rerender(
+				<Tooltip content="Italic">
+					<button aria-label="Bold"><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() => expect(button).toHaveAttribute("aria-label", "Bold"));
+			expect(button).toHaveAccessibleName("Bold");
+		});
+
+		it("keeps the value of an input button as its name", async () => {
+			render(
+				<Tooltip content="Submit the form" open>
+					<input type="submit" value="Send" />
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Submit the form"));
+			expect(button).toHaveAccessibleName("Send");
+		});
+
+		it("keeps the default name of a reset input", async () => {
+			render(
+				<Tooltip content="Clear every field" open>
+					<input type="reset" />
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Clear every field"));
+			expect(button).not.toHaveAttribute("aria-label");
+		});
+
+		it("keeps the alt text of an image input", async () => {
+			render(
+				<Tooltip content="Search the site" open>
+					<input type="image" alt="Search" src="search.png" />
+				</Tooltip>,
+			);
+			const button = screen.getByRole("button");
+			await waitFor(() => expect(button).toHaveAccessibleDescription("Search the site"));
+			expect(button).toHaveAccessibleName("Search");
+		});
+
+		it("does not name the trigger with blank content", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			render(
+				<Tooltip content="   ">
+					<button><BoldIcon /></button>
+				</Tooltip>,
+			);
+			await waitFor(() =>
+				expect(warn).toHaveBeenCalledWith(expect.stringContaining("has no accessible name")),
+			);
+			expect(screen.getByRole("button")).not.toHaveAttribute("aria-label");
+			warn.mockRestore();
+		});
+
+		it("warns when the trigger does not forward its ref", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			const NoRefButton = ({ children }: { children?: React.ReactNode }) => <button>{children}</button>;
+			render(
+				<Tooltip content="Bold">
+					<NoRefButton><BoldIcon /></NoRefButton>
+				</Tooltip>,
+			);
+			await waitFor(() =>
+				expect(warn).toHaveBeenCalledWith(expect.stringContaining("forward its ref")),
+			);
+			warn.mockRestore();
+		});
+
 		it("does not warn when the trigger is named", async () => {
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(

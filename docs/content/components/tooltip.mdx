@@ -94,7 +94,7 @@ Not shown in the **game** theme, where the pixel-art aesthetic omits directional
 
 ### Disabled
 
-Prevents the tooltip from rendering.
+Stops the popup from opening. The content still names an icon-only trigger.
 
 <ComponentPreview code={`<Tooltip content="This won't show" disabled>
   <Button disabled>Disabled trigger</Button>
@@ -136,9 +136,12 @@ Pass `open` and `onOpenChange` to control visibility programmatically.
 - Screen readers hear the tooltip's content on the trigger, as set by `announceAs`:
   - **Trigger with no text and no name** (an icon-only button): the content becomes the trigger's accessible name, so `<Tooltip content="Bold"><Button><BoldIcon /></Button></Tooltip>` is read as "Bold". You don't need to repeat it in `aria-label`.
   - **Trigger with text or a name**: the trigger keeps its own name, and the content is read after it as a description while the tooltip is open. The tooltip opens on keyboard focus, so a screen reader hears it when focus moves to the trigger. It is not read when a screen reader browses the page without moving focus, so don't put anything essential in it.
-  - A name the trigger already has (`aria-label`, `aria-labelledby`, a `<label>`, `alt`, or `title`) is never replaced, even with `announceAs="label"`, which then reads the content as a description. String content that only repeats the trigger's name is not read a second time.
+  - A name the trigger already has (`aria-label`, `aria-labelledby`, a `<label>`, `alt`, `title`, or the `value` of an `<input>` button) is never replaced, even with `announceAs="label"`, which then reads the content as a description. String content that only repeats the trigger's name is not read a second time.
+- Tooltip picks the default once the trigger has rendered in the browser, so server-rendered HTML names an icon-only trigger only after hydration. If the server HTML must carry the name, set `announceAs="label"` or an `aria-label`.
+- Rich content used as a name is also rendered in a hidden copy that the trigger points at, so keep ids and effects out of it.
+- The trigger must forward its `ref` to a DOM element. Without it Tooltip can't read or name the trigger, and warns in the console.
 - `announceAs="label"` on a trigger with visible text replaces that text as its name, so voice control users can't activate it by saying the text they see. Keep the default for such triggers.
-- With `announceAs="description"`, give the trigger its own name. Tooltip warns in the console when the trigger has none.
+- When the trigger ends up without a name, such as with `announceAs="description"` on an icon-only trigger, Tooltip warns in the console. Give the trigger its own name.
 - The popup has `role="tooltip"`. It opens on keyboard focus and closes on `Escape`.
 - Avoid placing interactive elements (links, buttons) inside the popup. Keyboard users cannot reach them.
 
