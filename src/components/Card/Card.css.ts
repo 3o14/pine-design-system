@@ -145,18 +145,19 @@ export const title = style({
 // A link in the title is the documented way to make a card open a page. Without this it takes
 // the browser's default blue, which fails contrast on dark cards and drops the title's look.
 // The underline keeps it recognizable as a link without relying on color.
-globalStyle(`${title} a`, {
+// `:where()` keeps these as defaults: any class on the consumer's link component wins.
+globalStyle(`:where(${title}) a`, {
 	color: "inherit",
 	textDecorationLine: "underline",
 	textDecorationThickness: "1px",
 	textUnderlineOffset: "0.2em",
 });
 
-globalStyle(`${title} a:hover`, {
+globalStyle(`:where(${title}) a:hover`, {
 	textDecorationThickness: "2px",
 });
 
-globalStyle(`${title} a:focus-visible`, {
+globalStyle(`:where(${title}) a:focus-visible`, {
 	// currentColor follows the title's text, so the ring shows in every theme and mode.
 	outline: "2px solid currentColor",
 	outlineOffset: "2px",
