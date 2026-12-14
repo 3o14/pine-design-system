@@ -15,6 +15,12 @@ export {
   ButtonDisabledDemo,
 } from "./Button";
 export {
+  CardDemo,
+  CardVariantDemo,
+  CardLinkDemo,
+  CardListDemo,
+} from "./Card";
+export {
   BadgeDemo,
   BadgeVariantDemo,
   BadgeIntentDemo,

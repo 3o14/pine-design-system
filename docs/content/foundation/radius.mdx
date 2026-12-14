@@ -9,7 +9,7 @@ Radius tokens define consistent corner curvature for buttons, cards, input field
 
 ## Overview
 
-Pine provides 11 foundation radius tokens from `none` to `pill`. These map to semantic tokens (small, medium, large, xlarge, full) and to component tokens (`button.radius`, `badge.radius`, `input.radius`). The theme contract also defines `card.radius` for card-like containers, but no Pine component reads it yet. Each theme (basic, game, crayon) maps them to different foundation values, so the same component can look sharp in the game theme and rounded in the crayon theme.
+Pine provides 11 foundation radius tokens from `none` to `pill`. These map to semantic tokens (small, medium, large, xlarge, full) and to component tokens (`button.radius`, `badge.radius`, `input.radius`, and `card.radius`, which [Card](/components/card) uses for its corners). Each theme (basic, game, crayon) maps them to different foundation values, so the same component can look sharp in the game theme and rounded in the crayon theme.
 
 `full` (`100%`) turns a square element into a circle, such as a status dot. `pill` (`9999px`) rounds the short sides of a wide element into half-circles, so use it for pill-shaped buttons and badges.
 
@@ -48,6 +48,8 @@ Components with a `rounded` prop (`small`, `medium`, `large`) read component rad
   ]}
   align={["left", "left", "left", "left"]}
 />
+
+[Card](/components/card) has no `rounded` prop. It reads the single `card.radius` token: `xl` (16px) in basic and `xxxl` (32px) in crayon. In game the token is `none`, and the frame's corners are stepped with a one-cell notch.
 
 The game theme sets every component radius to `none` (0px). Its pixel frame is drawn with `box-shadow`, which `border-radius` can't round, so `rounded` steps the frame's corners instead: `small` is square, `medium` cuts a one-step notch, and `large` cuts a two-step corner. See [Shadow](/foundation/shadow) for the `pixelColor` token behind the frame.
 

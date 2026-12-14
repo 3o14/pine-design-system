@@ -1,0 +1,9 @@
+[
+  {
+    "name": "as",
+    "type": "\"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\" | \"div\"",
+    "description": "Element to render. Pick the heading level that fits the page outline, for example 'h2' for cards directly under the page's h1. Use 'div' when the title should not be a heading. Default: 'h3'.",
+    "default": "\"h3\"",
+    "required": false
+  }
+]

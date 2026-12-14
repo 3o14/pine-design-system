@@ -34,7 +34,7 @@ All themes share the same foundation spacing scale, but component padding differ
 
 ## Component Mapping
 
-The `ThemeProvider`'s `design` prop selects the active theme, and components apply the foundation spacing tokens above by size. The theme contract also carries component padding tokens per theme (`button.padding`, `input.padding`, and `card.padding` for card-like containers). Components don't read them yet; their values are:
+The `ThemeProvider`'s `design` prop selects the active theme, and components apply the foundation spacing tokens above by size. The theme contract also carries component padding tokens per theme (`button.padding`, `input.padding`, and `card.padding`). [Card](/components/card) uses `card.padding` for its padding and the gap between its parts; the other components don't read these tokens yet. Their values are:
 
 <DocTable
   headers={["Token", "basic / crayon", "game"]}
